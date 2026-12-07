@@ -35,6 +35,7 @@ from keyboards.menu import (
     main_menu_keyboard,
     stars_user_keyboard,
 )
+from keyboards.formatting import unicode_bold_html
 from handlers.log_channel import log_new_user, log_plan_selected
 from stars import is_valid_channel_url
 
@@ -321,18 +322,19 @@ async def _send_plan_demo_and_activate(
 def _render_plan_text(plan: dict) -> str:
     buy_tpl = plan.get("buy_message") or _DEFAULT_BUY_MESSAGE
     try:
-        return buy_tpl.format(
+        rendered = buy_tpl.format(
             plan_name=html.escape(str(plan["name"])),
             plan_price=html.escape(str(plan["price"])),
             plan_validity=html.escape(str(plan["validity"])),
         )
     except (KeyError, IndexError, ValueError):
         logger.exception("Invalid placeholder in buy_message template")
-        return _DEFAULT_BUY_MESSAGE.format(
+        rendered = _DEFAULT_BUY_MESSAGE.format(
             plan_name=html.escape(str(plan["name"])),
             plan_price=html.escape(str(plan["price"])),
             plan_validity=html.escape(str(plan["validity"])),
         )
+    return unicode_bold_html(rendered)
 
 
 # ── /start ────────────────────────────────────────────────────────────────────
@@ -552,9 +554,9 @@ async def callback_pay_with_stars(call: CallbackQuery) -> None:
 
     try:
         await call.message.edit_text(
-            message,
+            unicode_bold_html(message),
             reply_markup=stars_user_keyboard(button_label, channel_url, plan_id),
-            parse_mode=None,
+            parse_mode="HTML",
         )
     except TelegramBadRequest as exc:
         if "message is not modified" in str(exc).lower():

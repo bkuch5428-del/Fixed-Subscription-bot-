@@ -87,6 +87,7 @@ from keyboards.menu import (
     vc_payment_keyboard,
     regenerate_payment_qr_keyboard,
 )
+from keyboards.formatting import unicode_bold_html
 from handlers.log_channel import (
     log_payment_started,
     log_payment_success,
@@ -1172,6 +1173,7 @@ async def _send_payment_screen(
     except (KeyError, ValueError, IndexError):
         logger.warning("payment_message template is malformed — using default")
         payment_msg_text = _format_html_template(_default_tpl, _fmt_kwargs, ("price_section",))
+    payment_msg_text = unicode_bold_html(payment_msg_text)
 
     # Send FamApp QR image and capture its message ID.
     qr_data = BytesIO(famapp_qr_bytes)
@@ -1353,6 +1355,8 @@ async def _restore_existing_payment_screen(
         payment_text = _format_html_template(template, format_args, ("price_section",))
     except (KeyError, ValueError, IndexError):
         payment_text = _format_html_template(default_tpl, format_args, ("price_section",))
+    if _order_provider(order) == "famapp":
+        payment_text = unicode_bold_html(payment_text)
 
     qr_message_id = None
     if qr_bytes:

@@ -200,9 +200,12 @@ class FamAppQrTests(unittest.TestCase):
         )["am"][0]
         self.assertEqual(uri_amount, reserved["famapp_qr_amount"])
         message_text = bot.send_message.await_args.args[1]
-        self.assertIn("Plan:</b> Gold — ₹149", message_text)
-        self.assertIn(f"Pay ₹{reserved['famapp_qr_amount']}", message_text)
-        self.assertIn("Pay the amount pre-filled by the QR without editing it", message_text)
+        self.assertIn("𝗣𝗹𝗮𝗻:</b> 𝗚𝗼𝗹𝗱 — ₹𝟭𝟰𝟵", message_text)
+        self.assertIn(f"𝗣𝗮𝘆 ₹{payment.unicode_bold(reserved['famapp_qr_amount'])}", message_text)
+        self.assertIn(
+            "𝗣𝗮𝘆 𝘁𝗵𝗲 𝗮𝗺𝗼𝘂𝗻𝘁 𝗽𝗿𝗲-𝗳𝗶𝗹𝗹𝗲𝗱 𝗯𝘆 𝘁𝗵𝗲 𝗤𝗥 𝘄𝗶𝘁𝗵𝗼𝘂𝘁 𝗲𝗱𝗶𝘁𝗶𝗻𝗴 𝗶𝘁",
+            message_text,
+        )
 
     def _verify_email(
         self,

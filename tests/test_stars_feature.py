@@ -70,7 +70,7 @@ class StarsFeatureTests(unittest.TestCase):
             "is_hidden": False,
             "stars_settings": {
                 "enabled": True,
-                "custom_message": "Admin's message",
+                "custom_message": "<b>Admin's message</b> &amp; more",
                 "channel_url": "https://t.me/example",
                 "button_label": "Join Channel 🥵",
             },
@@ -84,9 +84,9 @@ class StarsFeatureTests(unittest.TestCase):
         call.answer.assert_awaited_once_with()
         message.answer.assert_not_awaited()
         message.edit_text.assert_awaited_once_with(
-            "Admin's message",
+            "<b>𝗔𝗱𝗺𝗶𝗻'𝘀 𝗺𝗲𝘀𝘀𝗮𝗴𝗲</b> &amp; 𝗺𝗼𝗿𝗲",
             reply_markup=message.edit_text.await_args.kwargs["reply_markup"],
-            parse_mode=None,
+            parse_mode="HTML",
         )
         keyboard = message.edit_text.await_args.kwargs["reply_markup"]
         button = keyboard.inline_keyboard[0][0]

@@ -24,7 +24,24 @@ class HtmlMessageFormattingTests(unittest.TestCase):
 
         self.assertEqual(
             rendered,
-            "<b>Gold &lt;&amp;&gt;</b>\n₹9 &amp; 1 / 30 &lt; days",
+            "<b>𝗚𝗼𝗹𝗱 &lt;&amp;&gt;</b>\n₹𝟵 &amp; 𝟭 / 𝟯𝟬 &lt; 𝗱𝗮𝘆𝘀",
+        )
+
+    def test_plan_template_bolds_visible_text_without_changing_markup_or_urls(self):
+        rendered = start._render_plan_text({
+            "name": "Monthly",
+            "price": "99",
+            "validity": "30 days",
+            "buy_message": (
+                '<a href="https://example.com/Plan">Plan {plan_name}</a> &amp; '
+                '₹{plan_price} Visit https://example.com/Plan'
+            ),
+        })
+
+        self.assertEqual(
+            rendered,
+            '<a href="https://example.com/Plan">𝗣𝗹𝗮𝗻 𝗠𝗼𝗻𝘁𝗵𝗹𝘆</a> &amp; '
+            '₹𝟵𝟵 𝗩𝗶𝘀𝗶𝘁 https://example.com/Plan',
         )
 
     def test_payment_template_escapes_dynamic_text_but_keeps_html_section(self):
