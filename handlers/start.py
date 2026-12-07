@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone, timedelta
 
 from aiogram import Router, Bot
+from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
 from aiogram.filters import CommandStart
 from aiogram.types import (
     Message,
@@ -548,12 +549,61 @@ async def callback_pay_with_stars(call: CallbackQuery) -> None:
         await call.answer("⚠️ Stars is not configured for this plan.", show_alert=True)
         return
 
+    try:
+        await call.message.edit_text(
+            message,
+            reply_markup=stars_user_keyboard(button_label, channel_url, plan_id),
+            parse_mode=None,
+        )
+    except TelegramBadRequest as exc:
+        if "message is not modified" in str(exc).lower():
+            await call.answer()
+            return
+        logger.warning("Failed to edit message for Stars plan %s: %s", plan_id, exc)
+        await call.answer("⚠️ Couldn't update this message. Please try again.", show_alert=True)
+        return
+    except TelegramAPIError:
+        logger.exception("Failed to edit message for Stars plan %s", plan_id)
+        await call.answer("⚠️ Couldn't update this message. Please try again.", show_alert=True)
+        return
+
     await call.answer()
-    await call.message.answer(
-        message,
-        reply_markup=stars_user_keyboard(button_label, channel_url),
-        parse_mode=None,
-    )
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:back:"))
+async def callback_stars_back(call: CallbackQuery) -> None:
+    try:
+        plan_id = int(call.data.split(":", 2)[2])
+    except (ValueError, IndexError):
+        await call.answer("⚠️ Invalid plan.", show_alert=True)
+        return
+
+    plan = await get_plan(plan_id)
+    if not plan or plan.get("is_hidden", False):
+        await call.answer("⚠️ This plan is unavailable.", show_alert=True)
+        return
+
+    try:
+        await call.message.edit_text(
+            _render_plan_text(plan),
+            reply_markup=plan_detail_keyboard(
+                plan_id,
+                stars_enabled=plan.get("stars_settings", {}).get("enabled", False),
+            ),
+        )
+    except TelegramBadRequest as exc:
+        if "message is not modified" in str(exc).lower():
+            await call.answer()
+            return
+        logger.warning("Failed to restore plan %s after Stars: %s", plan_id, exc)
+        await call.answer("⚠️ Couldn't update this message. Please try again.", show_alert=True)
+        return
+    except TelegramAPIError:
+        logger.exception("Failed to restore plan %s after Stars", plan_id)
+        await call.answer("⚠️ Couldn't update this message. Please try again.", show_alert=True)
+        return
+
+    await call.answer()
 
 
 # ── Back to plan list ─────────────────────────────────────────────────────────

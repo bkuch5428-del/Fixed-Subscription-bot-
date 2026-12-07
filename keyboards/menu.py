@@ -169,10 +169,15 @@ def stars_admin_input_keyboard(plan_id: int) -> InlineKeyboardMarkup:
     )
 
 
-def stars_user_keyboard(button_label: str, channel_url: str) -> InlineKeyboardMarkup:
+def stars_user_keyboard(
+    button_label: str,
+    channel_url: str,
+    plan_id: int,
+) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text=button_label, url=channel_url)],
+            [InlineKeyboardButton(text="⬅️ Back", callback_data=f"stars:back:{plan_id}")],
         ]
     )
 

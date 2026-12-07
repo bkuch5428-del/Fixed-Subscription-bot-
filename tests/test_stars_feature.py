@@ -58,8 +58,8 @@ class StarsFeatureTests(unittest.TestCase):
         self.assertEqual(result["name"], "Monthly")
         self.assertEqual(result["access_link"], "https://t.me/private")
 
-    def test_user_stars_callback_sends_configured_text_and_external_url_button(self):
-        message = SimpleNamespace(answer=AsyncMock())
+    def test_user_stars_callback_edits_existing_message_with_configured_text_and_url(self):
+        message = SimpleNamespace(edit_text=AsyncMock(), answer=AsyncMock())
         call = SimpleNamespace(
             data="stars:pay:8",
             message=message,
@@ -82,14 +82,49 @@ class StarsFeatureTests(unittest.TestCase):
 
         asyncio.run(send())
         call.answer.assert_awaited_once_with()
-        message.answer.assert_awaited_once_with(
+        message.answer.assert_not_awaited()
+        message.edit_text.assert_awaited_once_with(
             "Admin's message",
-            reply_markup=message.answer.await_args.kwargs["reply_markup"],
+            reply_markup=message.edit_text.await_args.kwargs["reply_markup"],
             parse_mode=None,
         )
-        button = message.answer.await_args.kwargs["reply_markup"].inline_keyboard[0][0]
+        keyboard = message.edit_text.await_args.kwargs["reply_markup"]
+        button = keyboard.inline_keyboard[0][0]
         self.assertEqual(button.text, "Join Channel 🥵")
         self.assertEqual(button.url, "https://t.me/example")
+        self.assertEqual(keyboard.inline_keyboard[1][0].callback_data, "stars:back:8")
+
+    def test_stars_back_edits_existing_message_to_plan_details(self):
+        message = SimpleNamespace(edit_text=AsyncMock(), answer=AsyncMock())
+        call = SimpleNamespace(
+            data="stars:back:8",
+            message=message,
+            answer=AsyncMock(),
+        )
+        plan = {
+            "id": 8,
+            "name": "Monthly",
+            "price": "99",
+            "validity": "30 days",
+            "buy_message": "Plan: {plan_name}, ₹{plan_price}, {plan_validity}",
+            "is_hidden": False,
+            "stars_settings": {"enabled": True},
+        }
+
+        async def restore():
+            with patch.object(start, "get_plan", new=AsyncMock(return_value=plan)):
+                await start.callback_stars_back(call)
+
+        asyncio.run(restore())
+        call.answer.assert_awaited_once_with()
+        message.answer.assert_not_awaited()
+        message.edit_text.assert_awaited_once()
+        self.assertEqual(
+            message.edit_text.await_args.args[0],
+            "Plan: Monthly, ₹99, 30 days",
+        )
+        keyboard = message.edit_text.await_args.kwargs["reply_markup"]
+        self.assertEqual(button_labels(keyboard), ["💳 Buy Now", "⭐ Pay with Stars", "⬅️ Back"])
 
     def test_user_cannot_use_stars_when_plan_setting_is_off(self):
         message = SimpleNamespace(answer=AsyncMock())
