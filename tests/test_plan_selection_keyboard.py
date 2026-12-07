@@ -8,8 +8,9 @@ from keyboards.menu import admin_panel_keyboard, plans_list_keyboard
 
 class PlanSelectionKeyboardTests(unittest.TestCase):
     def test_unicode_bold_preserves_unsupported_characters_and_is_idempotent(self):
-        self.assertEqual(unicode_bold("Pay ₹99! 😀"), "𝐏𝐚𝐲 ₹𝟗𝟗! 😀")
-        self.assertEqual(unicode_bold("𝐏𝐚𝐲"), "𝐏𝐚𝐲")
+        self.assertEqual(unicode_bold("Seee Myyy Bi00"), "𝗦𝗲𝗲𝗲 𝗠𝘆𝘆𝘆 𝗕𝗶𝟬𝟬")
+        self.assertEqual(unicode_bold("Pay ₹99! 😀"), "𝗣𝗮𝘆 ₹𝟵𝟵! 😀")
+        self.assertEqual(unicode_bold("𝗣𝗮𝘆"), "𝗣𝗮𝘆")
 
     def test_markup_formats_labels_without_changing_actions_or_layout(self):
         keyboard = UnicodeBoldInlineKeyboardMarkup(inline_keyboard=[
@@ -22,9 +23,9 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
         self.assertEqual(len(keyboard.inline_keyboard), 1)
         self.assertEqual(len(keyboard.inline_keyboard[0]), 2)
         payment_button, support_button = keyboard.inline_keyboard[0]
-        self.assertEqual(payment_button.text, "𝐅𝐚𝐦𝐀𝐩𝐩 ₹𝟗𝟗 🟢")
+        self.assertEqual(payment_button.text, "𝗙𝗮𝗺𝗔𝗽𝗽 ₹𝟵𝟵 🟢")
         self.assertEqual(payment_button.callback_data, "payment_method:2:famapp")
-        self.assertEqual(support_button.text, "𝐒𝐮𝐩𝐩𝐨𝐫𝐭")
+        self.assertEqual(support_button.text, "𝗦𝘂𝗽𝗽𝗼𝗿𝘁")
         self.assertEqual(support_button.url, "https://example.com")
 
     def test_markup_truncates_overlong_labels_to_telegram_limit(self):
@@ -34,14 +35,14 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
 
         button = keyboard.inline_keyboard[0][0]
         self.assertEqual(len(button.text), 64)
-        self.assertEqual(button.text, "𝐀" * 63 + "…")
+        self.assertEqual(button.text, "𝗔" * 63 + "…")
         self.assertEqual(button.callback_data, "unchanged")
 
     def test_admin_keyboard_labels_use_global_formatter(self):
         keyboard = admin_panel_keyboard()
 
         first_button = keyboard.inline_keyboard[0][0]
-        self.assertEqual(first_button.text, "➕ 𝐀𝐝𝐝 𝐏𝐥𝐚𝐧")
+        self.assertEqual(first_button.text, "➕ 𝗔𝗱𝗱 𝗣𝗹𝗮𝗻")
         self.assertEqual(first_button.callback_data, "admin_add")
 
     def test_dynamic_plan_labels_and_footer_buttons_use_unicode_bold(self):
@@ -57,11 +58,11 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
         plan_button, support_button, discount_button = [
             button for row in keyboard.inline_keyboard for button in row
         ]
-        self.assertEqual(plan_button.text, "📦 𝐍𝐞𝐰 𝐏𝐥𝐚𝐧 ⭐ — ₹𝟗𝟗 / 𝟑𝟎 𝐝𝐚𝐲𝐬")
+        self.assertEqual(plan_button.text, "📦 𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ — ₹𝟵𝟵 / 𝟯𝟬 𝗱𝗮𝘆𝘀")
         self.assertEqual(plan_button.callback_data, "plan:42")
-        self.assertEqual(support_button.text, "📞 𝐒𝐮𝐩𝐩𝐨𝐫𝐭")
+        self.assertEqual(support_button.text, "📞 𝗦𝘂𝗽𝗽𝗼𝗿𝘁")
         self.assertEqual(support_button.url, "http://t.me/Sblous")
-        self.assertEqual(discount_button.text, "🏷️ 𝐆𝐞𝐭 𝐃𝐢𝐬𝐜𝐨𝐮𝐧𝐭")
+        self.assertEqual(discount_button.text, "🏷️ 𝗚𝗲𝘁 𝗗𝗶𝘀𝗰𝗼𝘂𝗻𝘁")
         self.assertEqual(discount_button.callback_data, "open_refer")
 
 

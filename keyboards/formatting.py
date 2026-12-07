@@ -5,11 +5,11 @@ MAX_INLINE_BUTTON_TEXT_LENGTH = 64
 
 
 def unicode_bold(text: str) -> str:
-    """Convert ASCII letters and digits to their Unicode bold-style forms."""
+    """Convert ASCII letters and digits to Mathematical Sans-Serif Bold."""
     bold_characters = (
-        "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙"
-        "𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳"
-        "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"
+        "𝗔𝗕𝗖𝗗𝗘𝗙𝗚𝗛𝗜𝗝𝗞𝗟𝗠𝗡𝗢𝗣𝗤𝗥𝗦𝗧𝗨𝗩𝗪𝗫𝗬𝗭"
+        "𝗮𝗯𝗰𝗱𝗲𝗳𝗴𝗵𝗶𝗷𝗸𝗹𝗺𝗻𝗼𝗽𝗾𝗿𝘀𝘁𝘂𝘃𝘄𝘅𝘆𝘇"
+        "𝟬𝟭𝟮𝟯𝟰𝟱𝟲𝟳𝟴𝟵"
     )
     plain_characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
     return text.translate(str.maketrans(plain_characters, bold_characters))
