@@ -25,9 +25,16 @@ from database import (
     create_demo_session,
     activate_demo_session,
     discard_demo_session,
+    STARS_DEFAULT_BUTTON_LABEL,
 )
-from keyboards.menu import plans_list_keyboard, plan_detail_keyboard, main_menu_keyboard
+from keyboards.menu import (
+    plans_list_keyboard,
+    plan_detail_keyboard,
+    main_menu_keyboard,
+    stars_user_keyboard,
+)
 from handlers.log_channel import log_new_user, log_plan_selected
+from stars import is_valid_channel_url
 
 logger = logging.getLogger(__name__)
 
@@ -497,7 +504,10 @@ async def callback_plan(call: CallbackQuery, bot: Bot) -> None:
     step_started = time.perf_counter()
     await call.message.answer(
         _render_plan_text(plan),
-        reply_markup=plan_detail_keyboard(plan_id),
+        reply_markup=plan_detail_keyboard(
+            plan_id,
+            stars_enabled=plan.get("stars_settings", {}).get("enabled", False),
+        ),
     )
     _log_timing("plan_callback", "buy message generation", flow_started, step_started)
 
@@ -508,6 +518,42 @@ async def callback_plan(call: CallbackQuery, bot: Bot) -> None:
         await save_plan_interest(call.from_user.id, plan_id, due_at)
     except Exception:
         logger.exception("Failed to save plan interest for user %s plan %s", call.from_user.id, plan_id)
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:pay:"))
+async def callback_pay_with_stars(call: CallbackQuery) -> None:
+    try:
+        plan_id = int(call.data.split(":", 2)[2])
+    except (ValueError, IndexError):
+        await call.answer("⚠️ Invalid plan.", show_alert=True)
+        return
+
+    plan = await get_plan(plan_id)
+    if not plan or plan.get("is_hidden", False):
+        await call.answer("⚠️ This plan is unavailable.", show_alert=True)
+        return
+    settings = plan.get("stars_settings", {})
+    message = settings.get("custom_message")
+    channel_url = settings.get("channel_url")
+    button_label = settings.get("button_label") or STARS_DEFAULT_BUTTON_LABEL
+    if (
+        settings.get("enabled") is not True
+        or not isinstance(message, str)
+        or not message.strip()
+        or not is_valid_channel_url(channel_url)
+        or not isinstance(button_label, str)
+        or not button_label
+        or len(button_label) > 64
+    ):
+        await call.answer("⚠️ Stars is not configured for this plan.", show_alert=True)
+        return
+
+    await call.answer()
+    await call.message.answer(
+        message,
+        reply_markup=stars_user_keyboard(button_label, channel_url),
+        parse_mode=None,
+    )
 
 
 # ── Back to plan list ─────────────────────────────────────────────────────────

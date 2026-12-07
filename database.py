@@ -107,6 +107,9 @@ _OLD_DEFAULT_PAYMENT = (
     "🆔 <b>Order:</b> #{order_id}"
 )
 
+STARS_DEFAULT_BUTTON_LABEL = "Join Channel 🥵"
+
+
 _DEFAULT_REMINDER_FIRST_MESSAGE = (
     "🔔 <b>Reminder</b>\n\n"
     "You still haven't completed payment for <b>{plan_name}</b>.\n\n"
@@ -670,9 +673,24 @@ def _plan_doc_to_dict(doc: dict) -> dict:
         "access_link":        doc.get("access_link", ""),
         "buy_message":        doc.get("buy_message", ""),
         "qr_image":           doc.get("qr_image", ""),
+        "stars_settings":     _stars_settings_from_doc(doc),
         "sort_order":         doc.get("sort_order", 0),
         "is_hidden":          doc.get("is_hidden") is True,
         "created_at":         doc.get("created_at"),
+    }
+
+
+def _stars_settings_from_doc(doc: dict) -> dict:
+    stored = doc.get("stars_settings")
+    stored = stored if isinstance(stored, dict) else {}
+    custom_message = stored.get("custom_message", "")
+    channel_url = stored.get("channel_url", "")
+    button_label = stored.get("button_label", STARS_DEFAULT_BUTTON_LABEL)
+    return {
+        "enabled": stored.get("enabled") is True,
+        "custom_message": custom_message if isinstance(custom_message, str) else "",
+        "channel_url": channel_url if isinstance(channel_url, str) else "",
+        "button_label": button_label if isinstance(button_label, str) and button_label else STARS_DEFAULT_BUTTON_LABEL,
     }
 
 
@@ -740,6 +758,18 @@ async def get_plan(plan_id: int) -> dict | None:
     """Return a single plan dict or None."""
     doc = await _plans.find_one({"_id": plan_id})
     return _plan_doc_to_dict(doc) if doc else None
+
+
+async def update_stars_settings(plan_id: int, **fields) -> dict | None:
+    """Update only the Stars settings fields on a plan document."""
+    allowed_fields = {"enabled", "custom_message", "channel_url", "button_label"}
+    if not fields or not fields.keys() <= allowed_fields:
+        raise ValueError("Invalid Stars settings fields")
+    await _plans.update_one(
+        {"_id": plan_id},
+        {"$set": {f"stars_settings.{key}": value for key, value in fields.items()}},
+    )
+    return await get_plan(plan_id)
 
 
 async def update_plan(plan_id: int, **fields) -> None:

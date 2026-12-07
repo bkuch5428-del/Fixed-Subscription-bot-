@@ -50,6 +50,9 @@ def admin_panel_keyboard() -> InlineKeyboardMarkup:
                 InlineKeyboardButton(text="💳 Payment Settings", callback_data="admin_payment_settings"),
             ],
             [
+                InlineKeyboardButton(text="⭐ Payment with Stars", callback_data="stars:admin:open"),
+            ],
+            [
                 InlineKeyboardButton(text="📊 Statistics", callback_data="admin_stats"),
                 InlineKeyboardButton(text="� Payment Stats — Last 24H", callback_data="admin_payment_stats_24h"),
             ],
@@ -122,6 +125,56 @@ def admin_plan_list_keyboard(plans: list[dict], cb_prefix: str) -> InlineKeyboar
     ]
     rows.append([InlineKeyboardButton(text="❌ Cancel", callback_data="admin_cancel")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def stars_admin_plan_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
+    rows = []
+    for plan in plans:
+        settings = plan.get("stars_settings", {})
+        enabled = settings.get("enabled", False)
+        message_set = bool((settings.get("custom_message") or "").strip())
+        url_set = bool((settings.get("channel_url") or "").strip())
+        rows.append([
+            InlineKeyboardButton(
+                text=(
+                    f"{'✅ ON' if enabled else '🚫 OFF'} 📦 {str(plan['name'])[:24]} "
+                    f"| Msg: {'✅' if message_set else '❌'} "
+                    f"URL: {'✅' if url_set else '❌'}"
+                ),
+                callback_data=f"stars:admin:plan:{plan['id']}",
+            )
+        ])
+    rows.append([InlineKeyboardButton(text="⬅️ Back", callback_data="admin_cancel")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def stars_admin_plan_keyboard(plan_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="✅ Enable Stars", callback_data=f"stars:admin:enable:{plan_id}")],
+            [InlineKeyboardButton(text="🚫 Disable Stars", callback_data=f"stars:admin:disable:{plan_id}")],
+            [InlineKeyboardButton(text="📝 Set/Edit Custom Message", callback_data=f"stars:admin:message:{plan_id}")],
+            [InlineKeyboardButton(text="🔗 Set/Edit Channel URL", callback_data=f"stars:admin:url:{plan_id}")],
+            [InlineKeyboardButton(text="✏️ Change Button Label", callback_data=f"stars:admin:label:{plan_id}")],
+            [InlineKeyboardButton(text="⬅️ Back", callback_data="stars:admin:list")],
+        ]
+    )
+
+
+def stars_admin_input_keyboard(plan_id: int) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="⬅️ Back", callback_data=f"stars:admin:plan:{plan_id}")],
+        ]
+    )
+
+
+def stars_user_keyboard(button_label: str, channel_url: str) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text=button_label, url=channel_url)],
+        ]
+    )
 
 
 def premium_subscribers_preview_keyboard() -> InlineKeyboardMarkup:
@@ -303,13 +356,14 @@ def plan_interest_reminder_keyboard(plan_id: int) -> InlineKeyboardMarkup:
     )
 
 
-def plan_detail_keyboard(plan_id: int) -> InlineKeyboardMarkup:
-    """Plan detail screen — Buy Now + Back."""
+def plan_detail_keyboard(plan_id: int, stars_enabled: bool = False) -> InlineKeyboardMarkup:
+    """Plan detail screen — Buy Now, optional Stars link, and Back."""
+    rows = [[InlineKeyboardButton(text="💳 Buy Now", callback_data=f"buy:{plan_id}")]]
+    if stars_enabled:
+        rows.append([InlineKeyboardButton(text="⭐ Pay with Stars", callback_data=f"stars:pay:{plan_id}")])
+    rows.append([InlineKeyboardButton(text="⬅️ Back", callback_data="back")])
     return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="💳 Buy Now",   callback_data=f"buy:{plan_id}")],
-            [InlineKeyboardButton(text="⬅️ Back",       callback_data="back")],
-        ]
+        inline_keyboard=rows
     )
 
 

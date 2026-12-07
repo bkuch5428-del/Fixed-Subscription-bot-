@@ -52,6 +52,8 @@ from database import (
     get_referral_stats,
     reset_referral_data,
     admin_add_referrals,
+    STARS_DEFAULT_BUTTON_LABEL,
+    update_stars_settings,
     _orders,
 )
 from keyboards.menu import (
@@ -73,7 +75,11 @@ from keyboards.menu import (
     admin_users_keyboard,
     admin_user_details_keyboard,
     maintenance_keyboard,
+    stars_admin_plan_list_keyboard,
+    stars_admin_plan_keyboard,
+    stars_admin_input_keyboard,
 )
+from stars import is_valid_channel_url
 
 logger = logging.getLogger(__name__)
 router = Router()
@@ -150,6 +156,57 @@ def _user_contact_link(user: dict) -> str:
 
 def _format_joined_at(value) -> str:
     return value.isoformat() if value else "—"
+
+
+def _stars_preview(value: str, limit: int = 250) -> str:
+    preview = html.escape(value[:limit])
+    return preview + ("… (truncated)" if len(value) > limit else "")
+
+
+def _stars_settings_text(plan: dict) -> str:
+    settings = plan.get("stars_settings", {})
+    message = settings.get("custom_message") or ""
+    channel_url = settings.get("channel_url") or ""
+    button_label = settings.get("button_label") or STARS_DEFAULT_BUTTON_LABEL
+    plan_name = str(plan["name"])
+    message_preview = f"\n{_stars_preview(message)}" if message else ""
+    return (
+        f"⭐ <b>Payment with Stars — {_stars_preview(plan_name, 100)}</b>\n\n"
+        f"<b>Status:</b> {'✅ ON' if settings.get('enabled') is True else '🚫 OFF'}\n"
+        f"<b>Custom message:</b> {'✅ configured' if message.strip() else '❌ not configured'}"
+        f"{message_preview}\n"
+        f"<b>Channel URL:</b> {_stars_preview(channel_url) if channel_url else '❌ not configured'}\n"
+        f"<b>Button label:</b> {_stars_preview(str(button_label), 64)}"
+    )
+
+
+async def _show_stars_plan(call: CallbackQuery, plan_id: int) -> None:
+    plan = await get_plan(plan_id)
+    if not plan:
+        await call.answer("Plan not found.", show_alert=True)
+        return
+    await call.answer()
+    _state.pop(call.from_user.id, None)
+    await call.message.edit_text(
+        _stars_settings_text(plan),
+        reply_markup=stars_admin_plan_keyboard(plan_id),
+    )
+
+
+async def _show_stars_plan_list(call: CallbackQuery) -> None:
+    await call.answer()
+    plans = await get_all_plans()
+    if not plans:
+        await call.message.edit_text(
+            "⭐ <b>Payment with Stars</b>\n\nNo plans found.",
+            reply_markup=admin_panel_keyboard(),
+        )
+        return
+    await call.message.edit_text(
+        "⭐ <b>Payment with Stars</b>\n\n"
+        "Select a plan. Each row shows its ON/OFF status and whether its message and URL are configured:",
+        reply_markup=stars_admin_plan_list_keyboard(plans),
+    )
 
 
 def _in_state(step: str):
@@ -282,6 +339,181 @@ async def cb_cancel(call: CallbackQuery, bot: Bot) -> None:
         await call.answer("⛔ Unauthorised.", show_alert=True)
         return
     await _cancel(call)
+
+
+@router.callback_query(lambda c: c.data == "stars:admin:open")
+async def cb_stars_admin_open(call: CallbackQuery) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    _state.pop(call.from_user.id, None)
+    await _show_stars_plan_list(call)
+
+
+@router.callback_query(lambda c: c.data == "stars:admin:list")
+async def cb_stars_admin_list(call: CallbackQuery) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    _state.pop(call.from_user.id, None)
+    await _show_stars_plan_list(call)
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:plan:"))
+async def cb_stars_admin_plan(call: CallbackQuery) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    try:
+        plan_id = int(call.data.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        await call.answer("Invalid plan.", show_alert=True)
+        return
+    await _show_stars_plan(call, plan_id)
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:enable:"))
+async def cb_stars_admin_enable(call: CallbackQuery) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    try:
+        plan_id = int(call.data.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        await call.answer("Invalid plan.", show_alert=True)
+        return
+    plan = await get_plan(plan_id)
+    if not plan:
+        await call.answer("Plan not found.", show_alert=True)
+        return
+    settings = plan.get("stars_settings", {})
+    if not (settings.get("custom_message") or "").strip():
+        await call.answer("Set a non-empty custom message before enabling Stars.", show_alert=True)
+        return
+    if not is_valid_channel_url(settings.get("channel_url")):
+        await call.answer("Set a valid HTTP/HTTPS channel URL before enabling Stars.", show_alert=True)
+        return
+    await update_stars_settings(plan_id, enabled=True)
+    await _show_stars_plan(call, plan_id)
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:disable:"))
+async def cb_stars_admin_disable(call: CallbackQuery) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    try:
+        plan_id = int(call.data.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        await call.answer("Invalid plan.", show_alert=True)
+        return
+    if not await get_plan(plan_id):
+        await call.answer("Plan not found.", show_alert=True)
+        return
+    await update_stars_settings(plan_id, enabled=False)
+    await _show_stars_plan(call, plan_id)
+
+
+async def _start_stars_edit(call: CallbackQuery, field: str, prompt: str) -> None:
+    if not _is_admin(call.from_user.id):
+        await call.answer("⛔ Unauthorised.", show_alert=True)
+        return
+    try:
+        plan_id = int(call.data.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        await call.answer("Invalid plan.", show_alert=True)
+        return
+    plan = await get_plan(plan_id)
+    if not plan:
+        await call.answer("Plan not found.", show_alert=True)
+        return
+    _state[call.from_user.id] = {
+        "step": f"stars:{field}",
+        "data": {"plan_id": plan_id},
+    }
+    settings = plan.get("stars_settings", {})
+    current = settings.get(
+        {"message": "custom_message", "url": "channel_url", "label": "button_label"}[field],
+        "",
+    )
+    current_text = str(current)
+    await call.answer()
+    await call.message.edit_text(
+        f"⭐ <b>{_stars_preview(str(plan['name']), 100)}</b>\n\n"
+        f"<b>Current value:</b>\n{_stars_preview(current_text) if current_text else '(not set)'}\n\n"
+        f"{prompt}",
+        reply_markup=stars_admin_input_keyboard(plan_id),
+    )
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:message:"))
+async def cb_stars_admin_edit_message(call: CallbackQuery) -> None:
+    await _start_stars_edit(call, "message", "Send the custom message to display to users.")
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:url:"))
+async def cb_stars_admin_edit_url(call: CallbackQuery) -> None:
+    await _start_stars_edit(call, "url", "Send a valid HTTP/HTTPS URL or Telegram channel link.")
+
+
+@router.callback_query(lambda c: c.data and c.data.startswith("stars:admin:label:"))
+async def cb_stars_admin_edit_label(call: CallbackQuery) -> None:
+    await _start_stars_edit(call, "label", "Send the URL button label (1–64 characters).")
+
+
+async def _save_stars_input(message: Message, field: str) -> None:
+    if not _is_admin(message.from_user.id):
+        return
+    st = _state.get(message.from_user.id)
+    if not st:
+        return
+    value = message.text or ""
+    if field == "message":
+        if not value.strip():
+            await message.answer("⚠️ The custom message cannot be empty. Send it again.")
+            return
+        if len(value) > 4096:
+            await message.answer("⚠️ The custom message must be 4096 characters or fewer. Send it again.")
+            return
+        storage_field = "custom_message"
+    elif field == "url":
+        value = value.strip()
+        if not is_valid_channel_url(value):
+            await message.answer("⚠️ Enter a valid absolute HTTP/HTTPS URL or Telegram channel invite/public link.")
+            return
+        storage_field = "channel_url"
+    else:
+        value = value.strip()
+        if not value or len(value) > 64:
+            await message.answer("⚠️ The button label must contain 1–64 characters. Send it again.")
+            return
+        storage_field = "button_label"
+
+    plan_id = st["data"]["plan_id"]
+    plan = await update_stars_settings(plan_id, **{storage_field: value})
+    _state.pop(message.from_user.id, None)
+    if not plan:
+        await message.answer("⚠️ Plan not found. Please reopen Payment with Stars.")
+        return
+    await message.answer(
+        _stars_settings_text(plan),
+        reply_markup=stars_admin_plan_keyboard(plan_id),
+    )
+
+
+@router.message(_in_state("stars:message"), F.text)
+async def handle_stars_message(message: Message) -> None:
+    await _save_stars_input(message, "message")
+
+
+@router.message(_in_state("stars:url"), F.text)
+async def handle_stars_url(message: Message) -> None:
+    await _save_stars_input(message, "url")
+
+
+@router.message(_in_state("stars:label"), F.text)
+async def handle_stars_label(message: Message) -> None:
+    await _save_stars_input(message, "label")
 
 
 # ── Admin panel entry buttons ─────────────────────────────────────────────────
