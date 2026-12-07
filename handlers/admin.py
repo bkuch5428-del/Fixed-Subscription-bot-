@@ -154,6 +154,10 @@ def _user_contact_link(user: dict) -> str:
     return f'<a href="{html.escape(href, quote=True)}">{name}</a>'
 
 
+def _escape_text(value: object) -> str:
+    return html.escape(str(value))
+
+
 def _format_joined_at(value) -> str:
     return value.isoformat() if value else "—"
 
@@ -252,14 +256,14 @@ async def _render_payment_stats_message(message, admin_id: int) -> None:
         "📊 <b>PAYMENT STATS — LAST 24 HOURS</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━\n\n"
         "🟢 <b>FamApp</b>\n"
-        f"   Payments: {famapp['payments']}\n"
-        f"   Amount: {money_fmt(famapp['amount'])}\n\n"
+        f"   <b>Payments:</b> {famapp['payments']}\n"
+        f"   <b>Amount:</b> {money_fmt(famapp['amount'])}\n\n"
         "💵 <b>Manual</b>\n"
-        f"   Payments: {manual['payments']}\n"
-        f"   Amount: {money_fmt(manual['amount'])}\n\n"
+        f"   <b>Payments:</b> {manual['payments']}\n"
+        f"   <b>Amount:</b> {money_fmt(manual['amount'])}\n\n"
         "🔵 <b>VC Gateway</b>\n"
-        f"   Payments: {vc['payments']}\n"
-        f"   Amount: {money_fmt(vc['amount'])}\n\n"
+        f"   <b>Payments:</b> {vc['payments']}\n"
+        f"   <b>Amount:</b> {money_fmt(vc['amount'])}\n\n"
         "━━━━━━━━━━━━━━━\n"
         f"💳 <b>Total:</b> {total_payments} payments\n"
         f"💰 <b>Revenue:</b> {money_fmt(total_amount)}\n\n"
@@ -304,7 +308,7 @@ async def _cancel(call: CallbackQuery) -> None:
 @router.message(Command("admin", ignore_case=True))
 async def cmd_admin(message: Message) -> None:
     if not _is_admin(message.from_user.id):
-        await message.answer("⛔ You are not authorised to use this command.")
+        await message.answer("⛔ <b>You are not authorised to use this command.</b>")
         return
     _state.pop(message.from_user.id, None)
     await _go_panel(message)
@@ -328,7 +332,7 @@ async def cmd_cancel(message: Message) -> None:
             reply_markup=admin_panel_keyboard(),
         )
     else:
-        await message.answer("No active wizard to cancel.")
+        await message.answer("<b>No active wizard to cancel.</b>")
 
 
 # ── Cancel (global) ───────────────────────────────────────────────────────────
@@ -470,22 +474,22 @@ async def _save_stars_input(message: Message, field: str) -> None:
     value = message.text or ""
     if field == "message":
         if not value.strip():
-            await message.answer("⚠️ The custom message cannot be empty. Send it again.")
+            await message.answer("⚠️ <b>The custom message cannot be empty.</b> Send it again.")
             return
         if len(value) > 4096:
-            await message.answer("⚠️ The custom message must be 4096 characters or fewer. Send it again.")
+            await message.answer("⚠️ <b>The custom message must be 4096 characters or fewer.</b> Send it again.")
             return
         storage_field = "custom_message"
     elif field == "url":
         value = value.strip()
         if not is_valid_channel_url(value):
-            await message.answer("⚠️ Enter a valid absolute HTTP/HTTPS URL or Telegram channel invite/public link.")
+            await message.answer("⚠️ <b>Enter a valid absolute HTTP/HTTPS URL or Telegram channel invite/public link.</b>")
             return
         storage_field = "channel_url"
     else:
         value = value.strip()
         if not value or len(value) > 64:
-            await message.answer("⚠️ The button label must contain 1–64 characters. Send it again.")
+            await message.answer("⚠️ <b>The button label must contain 1–64 characters.</b> Send it again.")
             return
         storage_field = "button_label"
 
@@ -493,7 +497,7 @@ async def _save_stars_input(message: Message, field: str) -> None:
     plan = await update_stars_settings(plan_id, **{storage_field: value})
     _state.pop(message.from_user.id, None)
     if not plan:
-        await message.answer("⚠️ Plan not found. Please reopen Payment with Stars.")
+        await message.answer("⚠️ <b>Plan not found.</b> Please reopen Payment with Stars.")
         return
     await message.answer(
         _stars_settings_text(plan),
@@ -533,14 +537,14 @@ async def cb_stats(call: CallbackQuery) -> None:
     await call.message.edit_text(
         "📊 <b>Statistics</b>\n"
         "━━━━━━━━━━━━━━━━━━━━━\n\n"
-        f"👥  <b>Total Users</b>              {s['total_users']}\n"
-        f"📦  <b>Total Plans</b>              {s['total_plans']}\n\n"
+        f"👥  <b>Total Users:</b>              {s['total_users']}\n"
+        f"📦  <b>Total Plans:</b>              {s['total_plans']}\n\n"
         f"💰  <b>Total Revenue</b>            {rev_str}\n\n"
-        f"✅  <b>Active Subscriptions</b>     {s['active_subs']}\n"
-        f"❌  <b>Expired Subscriptions</b>    {s['expired_subs']}\n\n"
-        f"⏳  <b>Pending Payments</b>         {s['pending']}\n"
-        f"✔️  <b>Approved Orders</b>          {s['approved_orders']}\n"
-        f"✖️  <b>Rejected Orders</b>          {s['rejected_orders']}\n"
+        f"✅  <b>Active Subscriptions:</b>     {s['active_subs']}\n"
+        f"❌  <b>Expired Subscriptions:</b>    {s['expired_subs']}\n\n"
+        f"⏳  <b>Pending Payments:</b>         {s['pending']}\n"
+        f"✔️  <b>Approved Orders:</b>          {s['approved_orders']}\n"
+        f"✖️  <b>Rejected Orders:</b>          {s['rejected_orders']}\n"
         "━━━━━━━━━━━━━━━━━━━━━",
         reply_markup=admin_panel_keyboard(),
     )
@@ -559,7 +563,7 @@ async def _show_maintenance_panel(call: CallbackQuery) -> None:
     enabled = await is_maintenance_mode()
     text = (
         "🔧 <b>Maintenance Mode</b>\n\n"
-        f"Status: {'🔴 Maintenance ON' if enabled else '🟢 Maintenance OFF'}\n\n"
+        f"<b>Status:</b> {'🔴 Maintenance ON' if enabled else '🟢 Maintenance OFF'}\n\n"
         "Normal users are blocked while maintenance is enabled."
     )
     try:
@@ -653,7 +657,7 @@ async def handle_users_search(message: Message) -> None:
         return
     raw_user_id = (message.text or "").strip()
     if not raw_user_id.isdigit():
-        await message.answer("⚠️ Please send a numeric Telegram User ID.")
+        await message.answer("⚠️ Please send a <b>numeric Telegram User ID</b>.")
         return
     user = await get_user_info(int(raw_user_id))
     _state.pop(message.from_user.id, None)
@@ -665,10 +669,10 @@ async def handle_users_search(message: Message) -> None:
         return
     contact_link = html.escape(get_user_contact_link(user["user_id"], user.get("username")), quote=True)
     await message.answer(
-        f"👤 Name: {_user_contact_link(user)}\n"
-        f"🆔 User ID: <code>{user['user_id']}</code>\n"
-        f"📛 Username: {('@' + html.escape(str(user['username']))) if user.get('username') else '—'}\n"
-        f"📅 Joined: {_format_joined_at(user.get('joined_at'))}\n\n"
+        f"👤 <b>Name:</b> {_user_contact_link(user)}\n"
+        f"🆔 <b>User ID:</b> <code>{user['user_id']}</code>\n"
+        f"📛 <b>Username:</b> {('@' + html.escape(str(user['username']))) if user.get('username') else '—'}\n"
+        f"📅 <b>Joined:</b> {_escape_text(_format_joined_at(user.get('joined_at')))}\n\n"
         f'<a href="{contact_link}">👤 Contact User</a>',
         reply_markup=admin_user_details_keyboard(),
     )
@@ -697,10 +701,10 @@ async def cb_user_details(call: CallbackQuery) -> None:
     username_line = f"@{html.escape(str(username))}" if username else "—"
     contact_link = html.escape(get_user_contact_link(user["user_id"], user.get("username")), quote=True)
     await call.message.edit_text(
-        f"👤 Name: {_user_contact_link(user)}\n"
-        f"🆔 <code>{user['user_id']}</code>\n"
-        f"📛 Username: {username_line}\n"
-        f"📅 Joined: {_format_joined_at(user.get('joined_at'))}\n\n"
+        f"👤 <b>Name:</b> {_user_contact_link(user)}\n"
+        f"🆔 <b>User ID:</b> <code>{user['user_id']}</code>\n"
+        f"📛 <b>Username:</b> {username_line}\n"
+        f"📅 <b>Joined:</b> {_escape_text(_format_joined_at(user.get('joined_at')))}\n\n"
         f'<a href="{contact_link}">👤 Contact User</a>',
         reply_markup=admin_user_details_keyboard(),
     )
@@ -722,9 +726,9 @@ async def cb_plans_list(call: CallbackQuery) -> None:
     lines = []
     for p in plans:
         lines.append(
-            f"📦 <b>{p['name']}</b>\n"
-            f"   💰 ₹{p['price']} / {p['validity']}\n"
-            f"   🔗 {p['access_link'] or '—'}"
+            f"📦 <b>{_escape_text(p['name'])}</b>\n"
+            f"   💰 <b>₹{_escape_text(p['price'])}</b> / {_escape_text(p['validity'])}\n"
+            f"   🔗 {_escape_text(p['access_link'] or '—')}"
         )
     text = "📦 <b>All Plans</b>\n\n" + "\n\n".join(lines)
     await call.message.edit_text(text, reply_markup=admin_panel_keyboard())
@@ -782,8 +786,8 @@ async def cb_premium_subscribers_plan(call: CallbackQuery) -> None:
 
     await call.message.edit_text(
         "📢 <b>Premium Subscribers</b>\n\n"
-        f"Plan: {html.escape(plan['name'])}\n"
-        f"Premium Subscribers: {len(user_ids)}\n\n"
+        f"<b>Plan:</b> {html.escape(str(plan['name']))}\n"
+        f"<b>Premium Subscribers:</b> {len(user_ids)}\n\n"
         "Send the complete custom broadcast message.\n"
         "You can use Telegram formatting, emojis, and line breaks.\n\n"
         "Type /cancel to exit.",
@@ -814,8 +818,8 @@ async def handle_premium_subscribers_message(message: Message) -> None:
     data["message_html"] = message.html_text
     await message.answer(
         "📢 <b>Broadcast Preview</b>\n\n"
-        f"Plan: {html.escape(data['plan_name'])}\n"
-        f"Premium Subscribers: {data['subscriber_count']}\n\n"
+        f"<b>Plan:</b> {html.escape(str(data['plan_name']))}\n"
+        f"<b>Premium Subscribers:</b> {data['subscriber_count']}\n\n"
         f"{data['message_html']}",
         reply_markup=premium_subscribers_preview_keyboard(),
     )
@@ -935,10 +939,10 @@ async def cb_pending(call: CallbackQuery) -> None:
         )
         return
     lines = [
-        f"🆔 #{o['order_id']}\n"
-        f"👤 User: <code>{o['user_id']}</code>\n"
-        f"📦 {o['plan_name']} — ₹{o['plan_price']}\n"
-        f"🕒 {o['created_at']}"
+        f"🆔 Order: <code>{_escape_text(o['order_id'])}</code>\n"
+        f"👤 <b>User:</b> <code>{o['user_id']}</code>\n"
+        f"📦 <b>Plan:</b> {_escape_text(o['plan_name'])} — ₹{_escape_text(o['plan_price'])}\n"
+        f"🕒 <b>Created:</b> {_escape_text(o['created_at'])}"
         for o in orders
     ]
     text = "📋 <b>Pending Payments</b>\n\n" + "\n\n".join(lines)
@@ -975,7 +979,7 @@ async def handle_broadcast_msg(message: Message, bot: Bot) -> None:
     sent = failed = blocked = 0
 
     status_msg = await message.answer(
-        f"📢 Broadcasting to {len(user_ids)} users… please wait."
+        f"📢 <b>Broadcasting to {len(user_ids)} users</b>… please wait."
     )
 
     for uid in user_ids:
@@ -984,16 +988,18 @@ async def handle_broadcast_msg(message: Message, bot: Bot) -> None:
                 await bot.send_photo(
                     chat_id=uid,
                     photo=message.photo[-1].file_id,
-                    caption=message.caption or "",
+                    caption=message.html_caption or "",
+                    parse_mode="HTML",
                 )
             elif message.video:
                 await bot.send_video(
                     chat_id=uid,
                     video=message.video.file_id,
-                    caption=message.caption or "",
+                    caption=message.html_caption or "",
+                    parse_mode="HTML",
                 )
             else:
-                await bot.send_message(chat_id=uid, text=message.text or "")
+                await bot.send_message(chat_id=uid, text=message.html_text or "", parse_mode="HTML")
             sent += 1
         except TelegramForbiddenError:
             blocked += 1
@@ -1167,11 +1173,11 @@ async def add_step_access(message: Message) -> None:
     count = len(d.get("demo_ids", []))
     await message.answer(
         "➕ <b>Add Plan — Confirmation</b>\n\n"
-        f"📝 <b>Name:</b> {d['name']}\n"
-        f"💰 <b>Price:</b> ₹{d['price']}\n"
-        f"⏳ <b>Validity:</b> {d['validity']}\n"
+        f"📝 <b>Name:</b> {_escape_text(d['name'])}\n"
+        f"💰 <b>Price:</b> ₹{_escape_text(d['price'])}\n"
+        f"⏳ <b>Validity:</b> {_escape_text(d['validity'])}\n"
         f"🎥 <b>Demo IDs:</b> {count} message{'s' if count != 1 else ''}\n"
-        f"🔗 <b>Access Link:</b> {d['access_link']}\n\n"
+        f"🔗 <b>Access Link:</b> {_escape_text(d['access_link'])}\n\n"
         "Save this plan?",
         reply_markup=admin_confirm_save_keyboard(),
     )
@@ -1210,7 +1216,7 @@ async def cb_save_plan(call: CallbackQuery) -> None:
         return
     _state.pop(call.from_user.id, None)
     await call.message.edit_text(
-        f"✅ Plan <b>{d['name']}</b> saved successfully!",
+        f"✅ Plan <b>{_escape_text(d['name'])}</b> saved successfully!",
         reply_markup=admin_panel_keyboard(),
     )
 
@@ -1250,7 +1256,7 @@ async def cb_edit_plan_selected(call: CallbackQuery) -> None:
         return
     _state[call.from_user.id] = {"step": "edit:field", "data": {"plan_id": plan_id}}
     await call.message.edit_text(
-        f"✏️ <b>Edit Plan:</b> {plan['name']}\n\nSelect a field to edit:",
+        f"✏️ <b>Edit Plan:</b> {_escape_text(plan['name'])}\n\nSelect a field to edit:",
         reply_markup=admin_edit_fields_keyboard(plan_id, plan.get("is_hidden", False)),
     )
 
@@ -1274,7 +1280,7 @@ async def cb_toggle_plan_visibility(call: CallbackQuery) -> None:
     _state[call.from_user.id] = {"step": "edit:field", "data": {"plan_id": plan_id}}
     await call.answer("✅ Plan visibility updated.")
     await call.message.edit_text(
-        f"✏️ <b>Edit Plan:</b> {plan['name']}\n\nSelect a field to edit:",
+        f"✏️ <b>Edit Plan:</b> {_escape_text(plan['name'])}\n\nSelect a field to edit:",
         reply_markup=admin_edit_fields_keyboard(plan_id, plan.get("is_hidden", False)),
     )
 
@@ -1316,7 +1322,7 @@ async def cb_move_plan(call: CallbackQuery) -> None:
 
     try:
         await call.message.edit_text(
-            f"✏️ <b>Edit Plan:</b> {plan['name']}\n\nSelect a field to edit:",
+            f"✏️ <b>Edit Plan:</b> {_escape_text(plan['name'])}\n\nSelect a field to edit:",
             reply_markup=admin_edit_fields_keyboard(plan_id, plan.get("is_hidden", False)),
         )
     except Exception:
@@ -1393,7 +1399,7 @@ async def cb_delete_plan_selected(call: CallbackQuery) -> None:
     _state[call.from_user.id] = {"step": "delete:confirm", "data": {"plan_id": plan_id}}
     await call.message.edit_text(
         f"🗑 <b>Delete Plan</b>\n\n"
-        f"Are you sure you want to delete <b>{plan['name']}</b>?\n"
+        f"Are you sure you want to delete <b>{_escape_text(plan['name'])}</b>?\n"
         f"This cannot be undone.",
         reply_markup=admin_delete_confirm_keyboard(plan_id),
     )
@@ -1411,7 +1417,7 @@ async def cb_delete_confirm(call: CallbackQuery) -> None:
     await delete_plan(plan_id)
     _state.pop(call.from_user.id, None)
     await call.message.edit_text(
-        f"✅ Plan <b>{name}</b> has been deleted.",
+        f"✅ Plan <b>{_escape_text(name)}</b> has been deleted.",
         reply_markup=admin_panel_keyboard(),
     )
 
@@ -1454,7 +1460,7 @@ async def cb_demo_plan_selected(call: CallbackQuery) -> None:
         "data": {"plan_id": plan_id, "demo_ids": []},
     }
     await call.message.edit_text(
-        f"🎥 <b>Change Demo Videos: {plan['name']}</b>\n\n"
+        f"🎥 <b>Change Demo Videos: {_escape_text(plan['name'])}</b>\n\n"
         "Forward each source message here in the order users should see them.\n"
         "The saved set changes only after you click <b>✅ Done</b>.",
         reply_markup=admin_demo_done_keyboard(0),
@@ -1509,8 +1515,8 @@ async def cb_startdemo_panel(call: CallbackQuery) -> None:
     ids = cfg["ids"]
     status_line = (
         f"📹 <b>Start Demo Settings</b>\n\n"
-        f"Status: {'✅ Enabled' if cfg['enabled'] else '🚫 Disabled'}\n"
-        f"Videos saved: {len(ids)}\n\n"
+        f"<b>Status:</b> {'✅ Enabled' if cfg['enabled'] else '🚫 Disabled'}\n"
+        f"<b>Videos saved:</b> {len(ids)}\n\n"
         "Select an option:"
     )
     try:
@@ -1534,7 +1540,7 @@ async def cb_sd_enable(call: CallbackQuery) -> None:
     cfg = await get_start_demo()
     try:
         await call.message.edit_text(
-            f"📹 <b>Start Demo Settings</b>\n\nStatus: ✅ Enabled\nVideos saved: {len(cfg['ids'])}\n\nSelect an option:",
+            f"📹 <b>Start Demo Settings</b>\n\n<b>Status:</b> ✅ Enabled\n<b>Videos saved:</b> {len(cfg['ids'])}\n\nSelect an option:",
             reply_markup=start_demo_settings_keyboard(True),
         )
     except Exception:
@@ -1551,7 +1557,7 @@ async def cb_sd_disable(call: CallbackQuery) -> None:
     cfg = await get_start_demo()
     try:
         await call.message.edit_text(
-            f"📹 <b>Start Demo Settings</b>\n\nStatus: 🚫 Disabled\nVideos saved: {len(cfg['ids'])}\n\nSelect an option:",
+            f"📹 <b>Start Demo Settings</b>\n\n<b>Status:</b> 🚫 Disabled\n<b>Videos saved:</b> {len(cfg['ids'])}\n\nSelect an option:",
             reply_markup=start_demo_settings_keyboard(False),
         )
     except Exception:
@@ -1569,7 +1575,7 @@ async def cb_sd_change(call: CallbackQuery) -> None:
         await call.message.edit_text(
             "📹 <b>Change Start Demo Videos</b>\n\n"
             f"Forward the start demo videos from the configured Demo Videos Channel "
-            f"(<code>{SOURCE_CHANNEL_ID}</code>) in the order users should see them.\n\n"
+            f"(<code>{_escape_text(SOURCE_CHANNEL_ID)}</code>) in the order users should see them.\n\n"
             "When finished, press <b>✅ Done</b>.",
             reply_markup=start_demo_done_keyboard(0),
         )
@@ -1577,7 +1583,7 @@ async def cb_sd_change(call: CallbackQuery) -> None:
         await call.message.answer(
             "📹 <b>Change Start Demo Videos</b>\n\n"
             f"Forward the start demo videos from the configured Demo Videos Channel "
-            f"(<code>{SOURCE_CHANNEL_ID}</code>) in the order users should see them.\n\n"
+            f"(<code>{_escape_text(SOURCE_CHANNEL_ID)}</code>) in the order users should see them.\n\n"
             "When finished, press <b>✅ Done</b>.",
             reply_markup=start_demo_done_keyboard(0),
         )
@@ -1617,7 +1623,7 @@ async def handle_startdemo_media(message: Message) -> None:
     if fwd_chat.id != expected_id:
         await message.answer(
             f"⚠️ That message is not from the configured Demo Videos Channel "
-            f"(<code>{SOURCE_CHANNEL_ID}</code>).\n\n"
+            f"(<code>{_escape_text(SOURCE_CHANNEL_ID)}</code>).\n\n"
             "Please forward messages only from that channel."
         )
         return
@@ -1684,9 +1690,9 @@ async def cb_sd_done(call: CallbackQuery) -> None:
 def _reminder_panel_text(enabled: bool, first_min: str, second_min: str) -> str:
     return (
         "🔔 <b>Payment Reminder Settings</b>\n\n"
-        f"Status: {'✅ Enabled' if enabled else '🚫 Disabled'}\n"
-        f"⏱ First reminder: {first_min} minutes after Buy Now\n"
-        f"🕒 Final reminder: {second_min} minutes after Buy Now\n\n"
+        f"<b>Status:</b> {'✅ Enabled' if enabled else '🚫 Disabled'}\n"
+        f"⏱ <b>First reminder:</b> {first_min} minutes after Buy Now\n"
+        f"🕒 <b>Final reminder:</b> {second_min} minutes after Buy Now\n\n"
         "Select an option:"
     )
 
@@ -1759,7 +1765,7 @@ async def cb_rm_first_start(call: CallbackQuery) -> None:
     current = await get_setting("reminder_first_delay_min", "15")
     await call.message.edit_text(
         "⏱ <b>First Reminder Delay</b>\n\n"
-        f"Current: {current} minutes\n\n"
+        f"<b>Current:</b> {_escape_text(current)} minutes\n\n"
         "Send the new delay, in whole minutes, after a user clicks Buy Now before "
         "the first reminder is sent (e.g. <code>15</code>).\n\n"
         "Type /cancel to abort.",
@@ -1800,7 +1806,7 @@ async def cb_rm_second_start(call: CallbackQuery) -> None:
     current = await get_setting("reminder_second_delay_min", "1440")
     await call.message.edit_text(
         "🕒 <b>Final Reminder Delay</b>\n\n"
-        f"Current: {current} minutes\n\n"
+        f"<b>Current:</b> {_escape_text(current)} minutes\n\n"
         "Send the new delay, in whole minutes, after a user clicks Buy Now before "
         "the final reminder is sent (e.g. <code>1440</code> for 24 hours).\n\n"
         "Type /cancel to abort.",
@@ -1909,7 +1915,7 @@ async def _referral_panel(target) -> None:
     status  = "✅ Enabled" if enabled else "❌ Disabled"
     text = (
         "👥 <b>Referral Settings</b>\n\n"
-        f"Status: {status}\n\n"
+        f"<b>Status:</b> {status}\n\n"
         "Select an option:"
     )
     kb = referral_settings_keyboard(enabled)
@@ -2042,14 +2048,14 @@ async def cb_ref_reward(call: CallbackQuery) -> None:
     try:
         await call.message.edit_text(
             f"✏️ <b>Edit Referral Reward (%)</b>\n\n"
-            f"Current value: <b>{current}%</b>\n\n"
+            f"Current value: <b>{_escape_text(current)}%</b>\n\n"
             "Send the new reward percentage (1–100).\n"
             "Example: <code>5</code> → every referral gives 5% discount.",
             reply_markup=_referral_kb_back(),
         )
     except Exception:
         await call.message.answer(
-            f"✏️ <b>Edit Referral Reward (%)</b>\n\nCurrent: <b>{current}%</b>\n\n"
+            f"✏️ <b>Edit Referral Reward (%)</b>\n\nCurrent: <b>{_escape_text(current)}%</b>\n\n"
             "Send the new value (1–100):",
             reply_markup=_referral_kb_back(),
         )
@@ -2061,7 +2067,7 @@ async def handle_ref_reward_value(message: Message) -> None:
         return
     raw = (message.text or "").strip()
     if not raw.isdigit() or not (1 <= int(raw) <= 100):
-        await message.answer("⚠️ Please send a number between 1 and 100:")
+        await message.answer("⚠️ Please send a number between <b>1 and 100</b>:")
         return
     _state.pop(message.from_user.id, None)
     await set_setting("referral_reward_pct", raw)
@@ -2086,14 +2092,14 @@ async def cb_ref_maxdiscount(call: CallbackQuery) -> None:
     try:
         await call.message.edit_text(
             f"✏️ <b>Edit Maximum Referral Discount (%)</b>\n\n"
-            f"Current value: <b>{current}%</b>\n\n"
+            f"Current value: <b>{_escape_text(current)}%</b>\n\n"
             "Send the new maximum discount percentage (1–100).\n"
             "No user's referral discount will ever exceed this value.",
             reply_markup=_referral_kb_back(),
         )
     except Exception:
         await call.message.answer(
-            f"✏️ <b>Edit Maximum Referral Discount (%)</b>\n\nCurrent: <b>{current}%</b>\n\n"
+            f"✏️ <b>Edit Maximum Referral Discount (%)</b>\n\nCurrent: <b>{_escape_text(current)}%</b>\n\n"
             "Send the new value (1–100):",
             reply_markup=_referral_kb_back(),
         )
@@ -2105,7 +2111,7 @@ async def handle_ref_maxdiscount_value(message: Message) -> None:
         return
     raw = (message.text or "").strip()
     if not raw.isdigit() or not (1 <= int(raw) <= 100):
-        await message.answer("⚠️ Please send a number between 1 and 100:")
+        await message.answer("⚠️ Please send a number between <b>1 and 100</b>:")
         return
     _state.pop(message.from_user.id, None)
     await set_setting("max_referral_discount", raw)
@@ -2131,14 +2137,14 @@ async def cb_ref_maxreferrals(call: CallbackQuery) -> None:
     try:
         await call.message.edit_text(
             f"👥 <b>Edit Maximum Referrals</b>\n\n"
-            f"Current value: <b>{display}</b>\n\n"
+            f"Current value: <b>{_escape_text(display)}</b>\n\n"
             "Send the maximum number of referrals counted per user.\n"
             "Send <code>0</code> for unlimited.",
             reply_markup=_referral_kb_back(),
         )
     except Exception:
         await call.message.answer(
-            f"👥 <b>Edit Maximum Referrals</b>\n\nCurrent: <b>{display}</b>\n\n"
+            f"👥 <b>Edit Maximum Referrals</b>\n\nCurrent: <b>{_escape_text(display)}</b>\n\n"
             "Send the new value (0 = unlimited):",
             reply_markup=_referral_kb_back(),
         )
@@ -2150,7 +2156,7 @@ async def handle_ref_maxreferrals_value(message: Message) -> None:
         return
     raw = (message.text or "").strip()
     if not raw.isdigit():
-        await message.answer("⚠️ Please send a non-negative whole number (0 = unlimited):")
+        await message.answer("⚠️ Please send a <b>non-negative whole number</b> (0 = unlimited):")
         return
     _state.pop(message.from_user.id, None)
     await set_setting("max_referrals", raw)
@@ -2191,7 +2197,7 @@ async def handle_ref_add_user_id(message: Message) -> None:
         return
     raw = (message.text or "").strip()
     if not raw.lstrip("-").isdigit():
-        await message.answer("⚠️ Invalid User ID. Please send a numeric Telegram User ID:")
+        await message.answer("⚠️ <b>Invalid User ID.</b> Please send a numeric Telegram User ID:")
         return
     _state[message.from_user.id]["data"]["target_user_id"] = int(raw)
     _state[message.from_user.id]["step"] = "ref_add:count"
@@ -2208,7 +2214,7 @@ async def handle_ref_add_count(message: Message) -> None:
         return
     raw = (message.text or "").strip()
     if not raw.isdigit() or int(raw) < 1:
-        await message.answer("⚠️ Please send a positive number:")
+        await message.answer("⚠️ Please send a <b>positive number</b>:")
         return
     count = int(raw)
     st = _state.pop(message.from_user.id, None)
@@ -2275,7 +2281,7 @@ async def cb_planqr_plan_selected(call: CallbackQuery) -> None:
     _state[call.from_user.id] = {"step": "planqr:photo", "data": {"plan_id": plan_id}}
     has_qr = bool(plan.get("qr_image"))
     await call.message.edit_text(
-        f"💳 <b>Edit Plan QR: {plan['name']}</b>\n\n"
+        f"💳 <b>Edit Plan QR: {_escape_text(plan['name'])}</b>\n\n"
         f"Current QR: {'✅ Set' if has_qr else '⬜ Not set'}\n\n"
         "Send the new QR image for this plan.",
         reply_markup=None,
@@ -2345,9 +2351,9 @@ async def cb_buymsg_plan_selected(call: CallbackQuery) -> None:
     }
     current = plan.get("buy_message", "")
     await call.message.edit_text(
-        f"📝 <b>Edit Buy Message: {plan['name']}</b>\n\n"
+        f"📝 <b>Edit Buy Message: {_escape_text(plan['name'])}</b>\n\n"
         "<b>Current message:</b>\n"
-        f"{current if current else '(not set — using default)'}\n\n"
+        f"{html.escape(current) if current else '(not set — using default)'}\n\n"
         "Send the new complete Buy Message for this plan (title, description, "
         "price, validity, emojis, formatting, line breaks, etc. — all in one message).\n\n"
         "You can use these placeholders and they will be filled in automatically:\n"
@@ -2411,8 +2417,8 @@ async def cb_link_plan_selected(call: CallbackQuery) -> None:
         "data": {"plan_id": plan_id},
     }
     await call.message.edit_text(
-        f"🔗 <b>Change Access Link: {plan['name']}</b>\n\n"
-        f"Current link: {plan['access_link'] or '—'}\n\n"
+        f"🔗 <b>Change Access Link: {_escape_text(plan['name'])}</b>\n\n"
+        f"<b>Current link:</b> {_escape_text(plan['access_link'] or '—')}\n\n"
         "Send the new access link:",
         reply_markup=None,
     )
@@ -2446,9 +2452,9 @@ async def _payment_settings_panel(target) -> None:
     upi_val = (await get_setting("manual_upi_text",    "")) or ""
     text = (
         "💳 <b>Payment Settings</b>\n\n"
-        f"Active Payment Provider: <b>{provider_labels[active_provider]}</b>\n"
-        f"Manual QR: {'✅ set' if qr_val else '⬜ not set'}\n"
-        f"Manual UPI text: {'✅ set' if upi_val else '⬜ not set'}\n\n"
+        f"<b>Active Payment Provider:</b> {provider_labels[active_provider]}\n"
+        f"<b>Manual QR:</b> {'✅ set' if qr_val else '⬜ not set'}\n"
+        f"<b>Manual UPI text:</b> {'✅ set' if upi_val else '⬜ not set'}\n\n"
         "Select an option:"
     )
     kb = payment_settings_keyboard(active_provider)
@@ -2469,7 +2475,7 @@ async def _payment_provider_settings_panel(target) -> None:
     labels = {"famapp": "FamApp", "manual": "Manual Payment", "vc_gateway": "VC Gateway"}
     text = (
         "⚙️ <b>Active Payment Provider</b>\n\n"
-        f"Current provider: <b>{labels[active_provider]}</b>\n\n"
+        f"<b>Current provider:</b> {labels[active_provider]}\n\n"
         "Select the provider to use for new Buy Now clicks."
     )
     kb = payment_provider_settings_keyboard(active_provider)
@@ -2599,7 +2605,7 @@ async def cb_pm_upi_start(call: CallbackQuery) -> None:
     current = (await get_setting("manual_upi_text", "")) or ""
     await call.message.edit_text(
         "📝 <b>Manual UPI Text</b>\n\n"
-        f"Current value: {current if current else '(not set)'}\n\n"
+        f"<b>Current value:</b> {html.escape(current) if current else '(not set)'}\n\n"
         "Send the new UPI ID or payment text to display during manual payment.\n"
         "Type /cancel to abort.",
         reply_markup=None,

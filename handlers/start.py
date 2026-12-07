@@ -1,4 +1,5 @@
 import asyncio
+import html
 import logging
 import random
 import time
@@ -52,7 +53,7 @@ _DEFAULT_WELCOME = (
     "✨ <b>SELECT A PLAN TO GET STARTED</b> ✨"
 )
 
-PRODUCT_TEXT = "Hello, {first_name} 👋\n\nChoose a plan to get started 💫"
+PRODUCT_TEXT = "<b>Hello, {first_name}</b> 👋\n\nChoose a plan to get started 💫"
 
 _DEFAULT_BUY_MESSAGE = (
     "📦 <b>{plan_name}</b>\n\n"
@@ -62,7 +63,7 @@ _DEFAULT_BUY_MESSAGE = (
 )
 
 NO_PLANS_TEXT = (
-    "⚠️ No plans are available right now.\n\n"
+    "⚠️ <b>No plans are available right now.</b>\n\n"
     "Please check back later or contact support."
 )
 
@@ -321,16 +322,16 @@ def _render_plan_text(plan: dict) -> str:
     buy_tpl = plan.get("buy_message") or _DEFAULT_BUY_MESSAGE
     try:
         return buy_tpl.format(
-            plan_name=plan["name"],
-            plan_price=plan["price"],
-            plan_validity=plan["validity"],
+            plan_name=html.escape(str(plan["name"])),
+            plan_price=html.escape(str(plan["price"])),
+            plan_validity=html.escape(str(plan["validity"])),
         )
     except (KeyError, IndexError, ValueError):
         logger.exception("Invalid placeholder in buy_message template")
         return _DEFAULT_BUY_MESSAGE.format(
-            plan_name=plan["name"],
-            plan_price=plan["price"],
-            plan_validity=plan["validity"],
+            plan_name=html.escape(str(plan["name"])),
+            plan_price=html.escape(str(plan["price"])),
+            plan_validity=html.escape(str(plan["validity"])),
         )
 
 
@@ -423,7 +424,7 @@ async def cmd_start(message: Message, bot: Bot) -> None:
     _log_timing("/start", "welcome message", flow_started, step_started)
     step_started = time.perf_counter()
     await message.answer(
-        PRODUCT_TEXT.format(first_name=user.first_name),
+        PRODUCT_TEXT.format(first_name=html.escape(user.first_name)),
         reply_markup=plans_list_keyboard(plans),
     )
     _log_timing("/start", "plans message", flow_started, step_started)
@@ -439,7 +440,7 @@ async def cb_show_plans(call: CallbackQuery, bot: Bot) -> None:
         await call.message.answer(NO_PLANS_TEXT)
         return
     await call.message.answer(
-        PRODUCT_TEXT.format(first_name=call.from_user.first_name),
+        PRODUCT_TEXT.format(first_name=html.escape(call.from_user.first_name)),
         reply_markup=plans_list_keyboard(plans),
     )
 
@@ -460,17 +461,17 @@ async def callback_plan(call: CallbackQuery, bot: Bot) -> None:
     try:
         plan_id = int(call.data.split(":", 1)[1])
     except (ValueError, IndexError):
-        await call.message.answer("⚠️ Invalid plan. Please try again.")
+        await call.message.answer("⚠️ <b>Invalid plan.</b> Please try again.")
         return
 
     step_started = time.perf_counter()
     plan = await get_plan(plan_id)
     _log_timing("plan_callback", "plan lookup", flow_started, step_started)
     if not plan:
-        await call.message.answer("⚠️ Plan not found. It may have been removed.")
+        await call.message.answer("⚠️ <b>Plan not found.</b> It may have been removed.")
         return
     if plan.get("is_hidden", False) is True:
-        await call.message.answer("⚠️ This plan is currently unavailable.")
+        await call.message.answer("⚠️ <b>This plan is currently unavailable.</b>")
         return
 
     _schedule_background(
@@ -616,7 +617,7 @@ async def callback_back(call: CallbackQuery) -> None:
         await call.message.answer(NO_PLANS_TEXT)
         return
     await call.message.answer(
-        PRODUCT_TEXT.format(first_name=call.from_user.first_name),
+        PRODUCT_TEXT.format(first_name=html.escape(call.from_user.first_name)),
         reply_markup=plans_list_keyboard(plans),
     )
 
@@ -631,6 +632,6 @@ async def callback_main_menu(call: CallbackQuery) -> None:
         await call.message.answer(NO_PLANS_TEXT)
         return
     await call.message.answer(
-        PRODUCT_TEXT.format(first_name=call.from_user.first_name),
+        PRODUCT_TEXT.format(first_name=html.escape(call.from_user.first_name)),
         reply_markup=plans_list_keyboard(plans),
     )

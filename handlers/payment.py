@@ -110,7 +110,19 @@ _waiting_proof: dict[int, str] = {}
 _payment_generation_locks: dict[tuple[int, int], asyncio.Lock] = {}
 _payment_status_locks: dict[tuple[int, str], asyncio.Lock] = {}
 
-_PRODUCT_TEXT = "Hello, {first_name} 👋\n\nChoose a plan to get started 💫"
+_PRODUCT_TEXT = "<b>Hello, {first_name}</b> 👋\n\nChoose a plan to get started 💫"
+
+
+def _format_html_template(
+    template: str,
+    values: dict[str, object],
+    raw_html_keys: tuple[str, ...] = (),
+) -> str:
+    safe_values = {
+        key: value if key in raw_html_keys else html.escape(str(value))
+        for key, value in values.items()
+    }
+    return template.format(**safe_values)
 
 
 async def _edit_or_create_status_message(
@@ -1128,11 +1140,11 @@ async def _send_payment_screen(
                 logger.warning("Order ID collision on %s — retrying", candidate)
                 continue
             logger.exception("Failed to create order for user %s", user_id)
-            await bot.send_message(chat_id, "⚠️ Something went wrong. Please try again.")
+            await bot.send_message(chat_id, "⚠️ <b>Something went wrong.</b> Please try again.")
             return None
 
     if order_id is None:
-        await bot.send_message(chat_id, "⚠️ Could not generate order. Please try again.")
+        await bot.send_message(chat_id, "⚠️ <b>Could not generate order.</b> Please try again.")
         return None
 
     # Build payment message text
@@ -1144,7 +1156,7 @@ async def _send_payment_screen(
         "📲 Scan the QR code above using any UPI app.\n\n"
         "✅ <b>Pay ₹{final_price_str}</b> by scanning the <b>QR Code</b> above.\n"
         "✅ After paying, tap <b>Check Payment Status</b> — your plan unlocks instantly once the payment is confirmed.\n\n"
-        "🆔 <b>Order:</b> #{order_id}"
+        "🆔 <b>Order:</b> <code>#{order_id}</code>"
     )
     payment_tpl = (await get_setting("payment_message")) or _default_tpl
     _fmt_kwargs = dict(
@@ -1156,10 +1168,10 @@ async def _send_payment_screen(
         final_price_str=final_price_str,
     )
     try:
-        payment_msg_text = payment_tpl.format(**_fmt_kwargs)
+        payment_msg_text = _format_html_template(payment_tpl, _fmt_kwargs, ("price_section",))
     except (KeyError, ValueError, IndexError):
         logger.warning("payment_message template is malformed — using default")
-        payment_msg_text = _default_tpl.format(**_fmt_kwargs)
+        payment_msg_text = _format_html_template(_default_tpl, _fmt_kwargs, ("price_section",))
 
     # Send FamApp QR image and capture its message ID.
     qr_data = BytesIO(famapp_qr_bytes)
@@ -1326,7 +1338,7 @@ async def _restore_existing_payment_screen(
         "📲 Scan the QR code above using any UPI app.\n\n"
         "✅ <b>Pay ₹{final_price_str}</b> by scanning the <b>QR Code</b> above.\n"
         "✅ After paying, tap <b>Check Payment Status</b> — your plan unlocks instantly once the payment is confirmed.\n\n"
-        "🆔 <b>Order:</b> #{order_id}"
+        "🆔 <b>Order:</b> <code>#{order_id}</code>"
     )
     template = payment_tpl or default_tpl
     format_args = {
@@ -1338,9 +1350,9 @@ async def _restore_existing_payment_screen(
         "final_price_str": final_price_str,
     }
     try:
-        payment_text = template.format(**format_args)
+        payment_text = _format_html_template(template, format_args, ("price_section",))
     except (KeyError, ValueError, IndexError):
-        payment_text = default_tpl.format(**format_args)
+        payment_text = _format_html_template(default_tpl, format_args, ("price_section",))
 
     qr_message_id = None
     if qr_bytes:
@@ -1445,11 +1457,11 @@ async def _send_manual_payment_screen(
                 logger.warning("Order ID collision on %s — retrying", candidate)
                 continue
             logger.exception("Failed to create order for user %s", user_id)
-            await bot.send_message(chat_id, "⚠️ Something went wrong. Please try again.")
+            await bot.send_message(chat_id, "⚠️ <b>Something went wrong.</b> Please try again.")
             return None
 
     if order_id is None:
-        await bot.send_message(chat_id, "⚠️ Could not generate order. Please try again.")
+        await bot.send_message(chat_id, "⚠️ <b>Could not generate order.</b> Please try again.")
         return None
 
     # Fetch admin-configured manual payment details
@@ -1457,16 +1469,16 @@ async def _send_manual_payment_screen(
     manual_upi    = (await get_setting("manual_upi_text",   "")) or ""
 
     # Build payment message
-    upi_line = f"\n💳 <b>UPI ID:</b> <code>{manual_upi}</code>\n" if manual_upi else ""
+    upi_line = f"\n💳 <b>UPI ID:</b> <code>{html.escape(manual_upi)}</code>\n" if manual_upi else ""
     payment_msg_text = (
         "💳 <b>Payment Details</b>\n\n"
-        f"📦 <b>Plan:</b> {plan['name']}\n"
+        f"📦 <b>Plan:</b> {html.escape(str(plan['name']))}\n"
         f"{price_section}\n"
-        f"⌛ <b>Validity:</b> {plan['validity']}\n"
+        f"⌛ <b>Validity:</b> {html.escape(str(plan['validity']))}\n"
         f"{upi_line}\n"
         "📲 Scan the QR code above and pay the exact amount.\n\n"
         "✅ After paying, tap <b>📤 Upload Payment Screenshot</b> to submit your proof.\n\n"
-        f"🆔 <b>Order:</b> #{order_id}"
+        f"🆔 <b>Order:</b> <code>#{html.escape(str(order_id))}</code>"
     )
 
     # Send manual QR photo if available
@@ -1579,12 +1591,12 @@ async def create_vc_gateway_payment(
                 logger.warning("VC order ID collision; retrying")
                 continue
             logger.exception("VC order creation failed user_id=%s", user_id)
-            await bot.send_message(chat_id, "⚠️ Could not create the VC Gateway payment. Please try again.")
+            await bot.send_message(chat_id, "⚠️ <b>Could not create the VC Gateway payment.</b> Please try again.")
             return None
     if not order_id or not vc_order_id or qr_bytes is None:
         await bot.send_message(
             chat_id,
-            "⚠️ Could not generate a VC Gateway order. Please try again.",
+            "⚠️ <b>Could not generate a VC Gateway order.</b> Please try again.",
             reply_markup=payment_retry_keyboard(plan_id) if replacement_notice else None,
         )
         return None
@@ -1600,11 +1612,11 @@ async def create_vc_gateway_payment(
         )
         payment_text = (
             "💳 <b>VC Gateway Payment</b>\n\n"
-            f"📦 <b>Plan:</b> {html.escape(plan['name'])}\n"
+            f"📦 <b>Plan:</b> {html.escape(str(plan['name']))}\n"
             f"{price_section}\n"
             f"⌛ <b>Validity:</b> {html.escape(str(plan['validity']))}\n\n"
             "📲 Scan the QR code above and pay the exact amount.\n\n"
-            f"🆔 <b>VC Order ID:</b> <code>{vc_order_id}</code>\n"
+            f"🆔 <b>VC Order ID:</b> <code>{html.escape(vc_order_id)}</code>\n"
             "⏱️ <b>Expires in:</b> 10 minutes"
         )
         payment_message = await bot.send_message(
@@ -1658,7 +1670,7 @@ async def callback_choose_payment(call: CallbackQuery, bot: Bot) -> None:
     try:
         plan_id = int(call.data.split(":", 1)[1])
     except (AttributeError, ValueError, IndexError):
-        await call.message.answer("⚠️ Invalid plan. Please try again.")
+        await call.message.answer("⚠️ <b>Invalid plan.</b> Please try again.")
         return
     await callback_buy(call, bot, plan_id=plan_id)
 
@@ -1742,7 +1754,7 @@ async def callback_buy(
         try:
             plan_id = int(call.data.split(":", 1)[1])
         except (AttributeError, ValueError, IndexError):
-            await call.message.answer("⚠️ Invalid plan. Please try again.")
+            await call.message.answer("⚠️ <b>Invalid plan.</b> Please try again.")
             return
 
     user = call.from_user
@@ -1757,17 +1769,17 @@ async def callback_buy(
     generating_msg = None
     generation_succeeded = False
     try:
-        generating_msg = await call.message.answer("⏳ Generating Payment QR...")
+        generating_msg = await call.message.answer("⏳ <b>Generating Payment QR...</b>")
         logger.info("BUY GENERATING MESSAGE SENT user_id=%s plan_id=%s", user.id, plan_id)
 
         plan = await get_plan(plan_id)
         if not plan:
             logger.error("PLAN RESOLUTION FAILED user_id=%s plan_id=%s", user.id, plan_id)
-            await call.message.answer("⚠️ Plan not found. It may have been removed.")
+            await call.message.answer("⚠️ <b>Plan not found.</b> It may have been removed.")
             logger.info("BUY CALLBACK RETURN: plan not found user_id=%s plan_id=%s", user.id, plan_id)
             return
         if plan.get("is_hidden", False) is True:
-            await call.message.answer("⚠️ This plan is currently unavailable.")
+            await call.message.answer("⚠️ <b>This plan is currently unavailable.</b>")
             return
         logger.info("PLAN RESOLVED user_id=%s plan_id=%s plan_name=%s", user.id, plan_id, plan["name"])
 
@@ -1813,9 +1825,9 @@ async def callback_buy(
             final_price_str = original_price_str
 
         price_section = (
-            f"💰 <b>Original Price:</b> ₹{original_price_str}\n"
+            f"💰 <b>Original Price:</b> ₹{html.escape(str(original_price_str))}\n"
             f"🎁 <b>Referral Discount:</b> {discount_pct}%\n"
-            f"💳 <b>Final Price:</b> ₹{final_price_str}"
+            f"💳 <b>Final Price:</b> ₹{html.escape(str(final_price_str))}"
         )
 
         selected_provider = await get_active_payment_provider()
@@ -1880,7 +1892,7 @@ async def callback_buy(
         if generating_msg is not None:
             try:
                 await generating_msg.edit_text(
-                    "⚠️ Payment QR generation failed. Please try again.",
+                    "⚠️ <b>Payment QR generation failed.</b> Please try again.",
                     reply_markup=payment_retry_keyboard(plan_id),
                 )
             except Exception:
@@ -2042,7 +2054,13 @@ async def callback_vc_check(call: CallbackQuery, bot: Bot) -> None:
                     expiry = expiry.replace(tzinfo=timezone.utc)
                 if datetime.now(timezone.utc) >= expiry:
                     await update_order_status(order_id, "expired")
-                    await _edit_or_create_status_message(call, bot, user.id, order_id, info, "⏰ <b>Payment QR Expired</b>\n\nYour payment session has expired.\nPlease generate a new QR to continue your purchase.", regenerate_payment_qr_keyboard(order_id))
+                    await _edit_or_create_status_message(
+                        call, bot, user.id, order_id, info,
+                        "⏰ <b>Payment QR Expired</b>\n\n"
+                        "Your payment session has expired.\n"
+                        "Please generate a new QR to continue your purchase.",
+                        regenerate_payment_qr_keyboard(order_id),
+                    )
                     return
             except (TypeError, ValueError):
                 await _edit_or_create_status_message(call, bot, user.id, order_id, info, "⚠️ Payment order data is invalid. Please contact support.")
@@ -2062,12 +2080,12 @@ async def callback_vc_check(call: CallbackQuery, bot: Bot) -> None:
                 expiry_str = result["subscription_end"].astimezone(_IST).strftime("%d %b %Y")
                 activation_text = (
                     "🎉 <b>Payment Verified! Plan Activated!</b>\n\n"
-                    f"📦 <b>Plan:</b> {html.escape(result['plan_name'])}\n"
-                    f"⏳ <b>Validity:</b> {html.escape(result['plan_validity'])}\n"
+                    f"📦 <b>Plan:</b> {html.escape(str(result['plan_name']))}\n"
+                    f"⏳ <b>Validity:</b> {html.escape(str(result['plan_validity']))}\n"
                     f"📅 <b>Expires:</b> {expiry_str}\n\n"
                 )
                 if result.get("access_link"):
-                    activation_text += f"🔗 <b>Access Link:</b>\n{result['access_link']}\n\n"
+                    activation_text += f"🔗 <b>Access Link:</b>\n{html.escape(str(result['access_link']))}\n\n"
                 activation_text += "Thank you for your purchase! ❤️"
                 await log_payment_success(
                     bot, user.id, user.first_name, result["plan_name"],
@@ -2087,10 +2105,10 @@ async def callback_vc_check(call: CallbackQuery, bot: Bot) -> None:
             await _replace_invalid_vc_payment(call, bot, order, info)
             return
         messages = {
-            "PENDING": "Payment not detected yet. Please wait a moment and try again.\n\nIf you have already paid, please contact support.",
-            "FAILED": "❌ VC Gateway reports that this payment failed. Please generate a new QR and try again.",
-            "INVALID": "⚠️ VC Gateway returned an invalid payment response. Please contact support if you have already paid.",
-            "NOT_FOUND": "⚠️ VC Gateway could not find this payment yet. Please wait a moment and try again.",
+            "PENDING": "⏳ <b>Payment not detected yet.</b> Please wait a moment and try again.\n\nIf you have already paid, please contact support.",
+            "FAILED": "❌ <b>VC Gateway reports that this payment failed.</b>\n\nPlease generate a new QR and try again.",
+            "INVALID": "⚠️ <b>VC Gateway returned an invalid payment response.</b>\n\nPlease contact support if you have already paid.",
+            "NOT_FOUND": "⚠️ <b>VC Gateway could not find this payment yet.</b>\n\nPlease wait a moment and try again.",
             "ERROR": f"⚠️ Payment verification is temporarily unavailable.\n\nPlease contact support with your order ID: <code>{html.escape(order_id)}</code>.",
         }
         await _edit_or_create_status_message(call, bot, user.id, order_id, info, messages.get(provider_status, messages["INVALID"]), vc_payment_keyboard(order_id))
@@ -2132,9 +2150,9 @@ async def callback_i_have_paid(call: CallbackQuery, bot: Bot) -> None:
                 "famapp_base_amount": base_amount,
                 "famapp_adjustment": order_doc.get("famapp_adjustment"),
                 "price_section": (
-                    f"💰 <b>Original Price:</b> ₹{order_doc.get('plan_price', '')}\n"
+                    f"💰 <b>Original Price:</b> ₹{html.escape(str(order_doc.get('plan_price', '')))}\n"
                     f"🎁 <b>Referral Discount:</b> {discount_pct}%\n"
-                    f"💳 <b>Final Price:</b> ₹{base_amount}"
+                    f"💳 <b>Final Price:</b> ₹{html.escape(str(base_amount))}"
                 ),
                 "discount_pct": discount_pct,
                 "plan_validity": order_doc.get("plan_validity", ""),
@@ -2219,12 +2237,12 @@ async def callback_i_have_paid(call: CallbackQuery, bot: Bot) -> None:
 
                 activation_text = (
                     "🎉 <b>Payment Verified! Plan Activated!</b>\n\n"
-                    f"📦 <b>Plan:</b> {html.escape(result['plan_name'])}\n"
-                    f"⏳ <b>Validity:</b> {html.escape(result['plan_validity'])}\n"
+                    f"📦 <b>Plan:</b> {html.escape(str(result['plan_name']))}\n"
+                    f"⏳ <b>Validity:</b> {html.escape(str(result['plan_validity']))}\n"
                     f"📅 <b>Expires:</b> {expiry_str}\n\n"
                 )
                 if access_link:
-                    activation_text += f"🔗 <b>Access Link:</b>\n{access_link}\n\n"
+                    activation_text += f"🔗 <b>Access Link:</b>\n{html.escape(str(access_link))}\n\n"
                 activation_text += "Thank you for your purchase! ❤️"
 
                 await log_payment_success(
@@ -2265,7 +2283,7 @@ async def callback_i_have_paid(call: CallbackQuery, bot: Bot) -> None:
                 user.id,
                 order_id,
                 info,
-                "⏳ Payment not received yet. Please wait a moment.\n\n"
+                "⏳ <b>Payment not received yet.</b> Please wait a moment.\n\n"
                 "💡 If you have already paid, please contact support.",
                 payment_details_keyboard(order_id),
             )
@@ -2388,7 +2406,7 @@ async def callback_cancel_order(call: CallbackQuery, bot: Bot) -> None:
 
     plans = await get_visible_plans()
     await call.message.answer(
-        _PRODUCT_TEXT.format(first_name=call.from_user.first_name),
+        _PRODUCT_TEXT.format(first_name=html.escape(call.from_user.first_name)),
         reply_markup=plans_list_keyboard(plans) if plans else main_menu_keyboard(),
     )
 
@@ -2406,7 +2424,7 @@ async def callback_upload_proof(call: CallbackQuery) -> None:
     await call.message.answer(
         "📤 <b>Upload Payment Screenshot</b>\n\n"
         "Please send your payment screenshot as a <b>photo</b>.\n\n"
-        f"🆔 <b>Order:</b> #{order_id}"
+        f"🆔 <b>Order:</b> #<code>{html.escape(str(order_id))}</code>"
     )
 
 
@@ -2428,7 +2446,7 @@ async def handle_proof_photo(message: Message, bot: Bot) -> None:
     order = await get_order(order_id)
     if not order:
         logger.warning("Manual proof rejected user_id=%s order_id=%s reason=order_not_found", user.id, order_id)
-        await message.answer("⚠️ Order not found. Please contact support.")
+        await message.answer("⚠️ <b>Order not found.</b> Please contact support.")
         return
     if (
         order.get("user_id") != user.id
@@ -2442,13 +2460,13 @@ async def handle_proof_photo(message: Message, bot: Bot) -> None:
             order.get("user_id"),
             order.get("payment_status"),
         )
-        await message.answer("⚠️ This payment order has expired. Please start a new payment.")
+        await message.answer("⚠️ <b>This payment order has expired.</b> Please start a new payment.")
         return
 
     # Mark order as pending (awaiting manual review) and timestamp the screenshot.
     if not await mark_manual_proof_submitted(order_id, user.id):
         logger.warning("Manual proof rejected user_id=%s order_id=%s reason=pending_transition_failed", user.id, order_id)
-        await message.answer("⚠️ This payment order is no longer available. Please start a new payment.")
+        await message.answer("⚠️ <b>This payment order is no longer available.</b> Please start a new payment.")
         return
     logger.info("Manual proof saved for review user_id=%s order_id=%s status=pending", user.id, order_id)
 
@@ -2459,9 +2477,9 @@ async def handle_proof_photo(message: Message, bot: Bot) -> None:
         "💳 <b>New Manual Payment</b>\n\n"
         f"👤 <b>Username:</b> {uname}\n"
         f"🆔 <b>User ID:</b> <code>{user.id}</code>\n"
-        f"📦 <b>Plan:</b> {html.escape(order['plan_name'])}\n"
+        f"📦 <b>Plan:</b> {html.escape(str(order['plan_name']))}\n"
         f"💰 <b>Amount:</b> ₹{html.escape(str(amount))}\n"
-        f"🆔 <b>Order ID:</b> <code>{order_id}</code>\n"
+        f"🆔 <b>Order ID:</b> #<code>{html.escape(str(order_id))}</code>\n"
         f"🕒 <b>Time:</b> {_now_ist()}"
     )
 
@@ -2482,7 +2500,7 @@ async def handle_proof_photo(message: Message, bot: Bot) -> None:
     await message.answer(
         "✅ <b>Screenshot received!</b>\n\n"
         "Your payment is under review. You will be notified once it's approved.\n\n"
-        f"🆔 <b>Order:</b> #{order_id}"
+        f"🆔 <b>Order:</b> #<code>{html.escape(str(order_id))}</code>"
     )
 
 
@@ -2550,12 +2568,12 @@ async def callback_manual_approve(call: CallbackQuery, bot: Bot) -> None:
     # Notify the user
     activation_text = (
         "🎉 <b>Payment Approved! Plan Activated!</b>\n\n"
-        f"📦 <b>Plan:</b> {html.escape(result['plan_name'])}\n"
-        f"⏳ <b>Validity:</b> {html.escape(result['plan_validity'])}\n"
+        f"📦 <b>Plan:</b> {html.escape(str(result['plan_name']))}\n"
+        f"⏳ <b>Validity:</b> {html.escape(str(result['plan_validity']))}\n"
         f"📅 <b>Expires:</b> {expiry_str}\n\n"
     )
     if access_link:
-        activation_text += f"🔗 <b>Access Link:</b>\n{access_link}\n\n"
+        activation_text += f"🔗 <b>Access Link:</b>\n{html.escape(str(access_link))}\n\n"
     activation_text += "Thank you for your purchase! ❤️"
 
     try:

@@ -1,3 +1,4 @@
+import html
 import logging
 import os
 from datetime import datetime, timezone, timedelta
@@ -40,13 +41,13 @@ async def cmd_plans(message: Message) -> None:
     logger.info("/plans from user %s", message.from_user.id)
     plans = await get_visible_plans()
     if not plans:
-        await message.answer("📦 No plans are available right now. Check back later.")
+        await message.answer("<b>📦 No plans are available right now.</b> Check back later.")
         return
 
     for plan in plans:
         text = (
-            f"📦 <b>{plan['name']}</b>\n"
-            f"💰 ₹{plan['price']} / {plan['validity']}"
+            f"📦 <b>{html.escape(str(plan['name']))}</b>\n"
+            f"💰 <b>₹{html.escape(str(plan['price']))}</b> / {html.escape(str(plan['validity']))}"
         )
         await message.answer(text, reply_markup=plan_detail_keyboard(plan["id"]))
 
@@ -70,13 +71,13 @@ async def cmd_status(message: Message) -> None:
         end_ist = end_utc.astimezone(_IST)
         expiry_str = end_ist.strftime("%d %b %Y")
     except Exception:
-        expiry_str = sub.get("subscription_end", "—")
+        expiry_str = html.escape(str(sub.get("subscription_end", "—")))
 
     await message.answer(
         "✅ <b>Active Subscription</b>\n\n"
-        f"📦 <b>Plan:</b> {sub['plan_name']}\n"
-        f"💰 <b>Price:</b> ₹{sub['plan_price']}\n"
-        f"⏳ <b>Validity:</b> {sub['plan_validity']}\n"
+        f"📦 <b>Plan:</b> {html.escape(str(sub['plan_name']))}\n"
+        f"💰 <b>Price:</b> ₹{html.escape(str(sub['plan_price']))}\n"
+        f"⏳ <b>Validity:</b> {html.escape(str(sub['plan_validity']))}\n"
         f"📅 <b>Expires:</b> {expiry_str}"
     )
 
@@ -128,7 +129,7 @@ async def _send_refer_page(target, bot: Bot) -> None:
         "Invite your friends using your personal referral link.\n\n"
         "Every valid referral gives you a <b>5% discount</b> on your next purchase.\n\n"
         "Share this link:\n\n"
-        f"<code>{referral_link}</code>\n\n"
+        f"<code>{html.escape(referral_link)}</code>\n\n"
         f"👥 <b>Total Referrals:</b> {total_referrals}\n"
         f"🎁 <b>Current Discount:</b> {referral_discount}%"
     )
@@ -165,5 +166,5 @@ async def cmd_contact(message: Message) -> None:
         "📞 <b>Support</b>\n\n"
         "Need help?\n\n"
         "Join our official support group:\n\n"
-        f"{support_url}"
+        f"{html.escape(str(support_url))}"
     )

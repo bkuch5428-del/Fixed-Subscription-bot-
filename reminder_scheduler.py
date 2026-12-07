@@ -15,6 +15,7 @@ returns on its own.
 """
 
 import asyncio
+import html
 import logging
 import random
 from datetime import datetime, timezone, timedelta
@@ -83,9 +84,9 @@ _START_REMINDER_RANGES = (
 
 def _render(template: str, doc: dict, default: str) -> str:
     kwargs = dict(
-        plan_name=doc.get("plan_name", ""),
-        plan_price=doc.get("plan_price", ""),
-        plan_validity=doc.get("plan_validity", ""),
+        plan_name=html.escape(str(doc.get("plan_name", ""))),
+        plan_price=html.escape(str(doc.get("plan_price", ""))),
+        plan_validity=html.escape(str(doc.get("plan_validity", ""))),
     )
     try:
         return template.format(**kwargs)
@@ -133,7 +134,7 @@ async def _tick(bot: Bot) -> None:
             await bot.send_message(
                 chat_id=order["user_id"],
                 text=(
-                    "⏰ Payment QR Expired\n\n"
+                    "⏰ <b>Payment QR Expired</b>\n\n"
                     "Your payment session has expired.\n"
                     "Please generate a new QR to continue your purchase."
                 ),
@@ -255,7 +256,7 @@ async def _tick(bot: Bot) -> None:
         try:
             await bot.send_message(
                 chat_id=user_id,
-                text="✨ Choose a plan below to continue 👇",
+                text="✨ <b>Choose a plan below to continue</b> 👇",
                 reply_markup=plans_list_keyboard(plans),
             )
         except Exception:
