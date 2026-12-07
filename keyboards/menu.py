@@ -331,18 +331,34 @@ def admin_confirm_save_keyboard() -> InlineKeyboardMarkup:
 
 _SUPPORT_URL = "http://t.me/Sblous"
 
+
+def unicode_bold(text: str) -> str:
+    """Convert ASCII letters and digits to their Unicode bold-style forms."""
+    bold_letters = (
+        "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙"
+        "𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳"
+        "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖𝟗"
+    )
+    plain_letters = (
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        "abcdefghijklmnopqrstuvwxyz"
+        "0123456789"
+    )
+    return text.translate(str.maketrans(plain_letters, bold_letters))
+
+
 def plans_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
     """Show all plans as selectable buttons, with Support & Get Discount once at the bottom."""
     rows = [
         [InlineKeyboardButton(
-            text=f"📦 {p['name']} — ₹{p['price']} / {p['validity']}",
+            text=unicode_bold(f"📦 {p['name']} — ₹{p['price']} / {p['validity']}"),
             callback_data=f"plan:{p['id']}",
         )]
         for p in plans
     ]
     rows.append([
-        InlineKeyboardButton(text="📞 Support",      url=_SUPPORT_URL),
-        InlineKeyboardButton(text="🏷️ Get Discount", callback_data="open_refer"),
+        InlineKeyboardButton(text=unicode_bold("📞 Support"),      url=_SUPPORT_URL),
+        InlineKeyboardButton(text=unicode_bold("🏷️ Get Discount"), callback_data="open_refer"),
     ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
