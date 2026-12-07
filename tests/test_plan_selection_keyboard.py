@@ -3,7 +3,12 @@ import unittest
 from aiogram.types import InlineKeyboardButton
 
 from keyboards.formatting import UnicodeBoldInlineKeyboardMarkup, unicode_bold
-from keyboards.menu import admin_panel_keyboard, plans_list_keyboard
+from keyboards.menu import (
+    admin_panel_keyboard,
+    admin_plan_list_keyboard,
+    plans_list_keyboard,
+    stars_admin_plan_list_keyboard,
+)
 
 
 class PlanSelectionKeyboardTests(unittest.TestCase):
@@ -58,12 +63,42 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
         plan_button, support_button, discount_button = [
             button for row in keyboard.inline_keyboard for button in row
         ]
-        self.assertEqual(plan_button.text, "📦 𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ — ₹𝟵𝟵 / 𝟯𝟬 𝗱𝗮𝘆𝘀")
+        self.assertEqual(plan_button.text, "𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ — ₹𝟵𝟵 / 𝟯𝟬 𝗱𝗮𝘆𝘀")
         self.assertEqual(plan_button.callback_data, "plan:42")
         self.assertEqual(support_button.text, "📞 𝗦𝘂𝗽𝗽𝗼𝗿𝘁")
         self.assertEqual(support_button.url, "http://t.me/Sblous")
         self.assertEqual(discount_button.text, "🏷️ 𝗚𝗲𝘁 𝗗𝗶𝘀𝗰𝗼𝘂𝗻𝘁")
         self.assertEqual(discount_button.callback_data, "open_refer")
+
+    def test_admin_plan_selection_labels_preserve_plan_data_without_package_emoji(self):
+        keyboard = admin_plan_list_keyboard(
+            [{"id": 42, "name": "New Plan ⭐", "price": "99"}],
+            "admin_ep",
+        )
+
+        plan_button = keyboard.inline_keyboard[0][0]
+        self.assertEqual(plan_button.text, "𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ — ₹𝟵𝟵")
+        self.assertEqual(plan_button.callback_data, "admin_ep:42")
+
+    def test_stars_plan_selection_labels_preserve_status_without_package_emoji(self):
+        keyboard = stars_admin_plan_list_keyboard([
+            {
+                "id": 42,
+                "name": "New Plan ⭐",
+                "stars_settings": {
+                    "enabled": True,
+                    "custom_message": "",
+                    "channel_url": "",
+                },
+            },
+        ])
+
+        plan_button = keyboard.inline_keyboard[0][0]
+        self.assertEqual(
+            plan_button.text,
+            "✅ 𝗢𝗡 𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ | 𝗠𝘀𝗴: ❌ 𝗨𝗥𝗟: ❌",
+        )
+        self.assertEqual(plan_button.callback_data, "stars:admin:plan:42")
 
 
 if __name__ == "__main__":

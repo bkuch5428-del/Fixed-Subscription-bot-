@@ -119,7 +119,7 @@ def admin_plan_list_keyboard(plans: list[dict], cb_prefix: str) -> InlineKeyboar
     """Render a list of plans as inline buttons. cb_prefix:plan_id is the callback_data."""
     rows = [
         [InlineKeyboardButton(
-            text=f"📦 {p['name']} — ₹{p['price']}",
+            text=f"{p['name']} — ₹{p['price']}",
             callback_data=f"{cb_prefix}:{p['id']}",
         )]
         for p in plans
@@ -138,7 +138,7 @@ def stars_admin_plan_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
         rows.append([
             InlineKeyboardButton(
                 text=(
-                    f"{'✅ ON' if enabled else '🚫 OFF'} 📦 {str(plan['name'])[:24]} "
+                    f"{'✅ ON' if enabled else '🚫 OFF'} {str(plan['name'])[:24]} "
                     f"| Msg: {'✅' if message_set else '❌'} "
                     f"URL: {'✅' if url_set else '❌'}"
                 ),
@@ -337,7 +337,7 @@ def plans_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
     """Show all plans as selectable buttons, with Support & Get Discount once at the bottom."""
     rows = [
         [InlineKeyboardButton(
-            text=f"📦 {p['name']} — ₹{p['price']} / {p['validity']}",
+            text=f"{p['name']} — ₹{p['price']} / {p['validity']}",
             callback_data=f"plan:{p['id']}",
         )]
         for p in plans
