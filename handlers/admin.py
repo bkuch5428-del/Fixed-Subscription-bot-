@@ -21,7 +21,7 @@ import logging
 
 from aiogram import Router, Bot, F
 from aiogram.filters import Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardButton
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
 
 from config import SOURCE_CHANNEL_ID
@@ -79,6 +79,7 @@ from keyboards.menu import (
     stars_admin_plan_keyboard,
     stars_admin_input_keyboard,
 )
+from keyboards.formatting import UnicodeBoldInlineKeyboardMarkup as InlineKeyboardMarkup
 from stars import is_valid_channel_url
 
 logger = logging.getLogger(__name__)

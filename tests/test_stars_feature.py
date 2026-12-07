@@ -90,7 +90,7 @@ class StarsFeatureTests(unittest.TestCase):
         )
         keyboard = message.edit_text.await_args.kwargs["reply_markup"]
         button = keyboard.inline_keyboard[0][0]
-        self.assertEqual(button.text, "Join Channel 🥵")
+        self.assertEqual(button.text, "𝐉𝐨𝐢𝐧 𝐂𝐡𝐚𝐧𝐧𝐞𝐥 🥵")
         self.assertEqual(button.url, "https://t.me/example")
         self.assertEqual(keyboard.inline_keyboard[1][0].callback_data, "stars:back:8")
 

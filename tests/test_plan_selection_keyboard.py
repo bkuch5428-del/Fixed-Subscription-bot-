@@ -1,9 +1,49 @@
 import unittest
 
-from keyboards.menu import plans_list_keyboard
+from aiogram.types import InlineKeyboardButton
+
+from keyboards.formatting import UnicodeBoldInlineKeyboardMarkup, unicode_bold
+from keyboards.menu import admin_panel_keyboard, plans_list_keyboard
 
 
 class PlanSelectionKeyboardTests(unittest.TestCase):
+    def test_unicode_bold_preserves_unsupported_characters_and_is_idempotent(self):
+        self.assertEqual(unicode_bold("Pay ₹99! 😀"), "𝐏𝐚𝐲 ₹𝟗𝟗! 😀")
+        self.assertEqual(unicode_bold("𝐏𝐚𝐲"), "𝐏𝐚𝐲")
+
+    def test_markup_formats_labels_without_changing_actions_or_layout(self):
+        keyboard = UnicodeBoldInlineKeyboardMarkup(inline_keyboard=[
+            [
+                InlineKeyboardButton(text="FamApp ₹99 🟢", callback_data="payment_method:2:famapp"),
+                InlineKeyboardButton(text="Support", url="https://example.com"),
+            ],
+        ])
+
+        self.assertEqual(len(keyboard.inline_keyboard), 1)
+        self.assertEqual(len(keyboard.inline_keyboard[0]), 2)
+        payment_button, support_button = keyboard.inline_keyboard[0]
+        self.assertEqual(payment_button.text, "𝐅𝐚𝐦𝐀𝐩𝐩 ₹𝟗𝟗 🟢")
+        self.assertEqual(payment_button.callback_data, "payment_method:2:famapp")
+        self.assertEqual(support_button.text, "𝐒𝐮𝐩𝐩𝐨𝐫𝐭")
+        self.assertEqual(support_button.url, "https://example.com")
+
+    def test_markup_truncates_overlong_labels_to_telegram_limit(self):
+        keyboard = UnicodeBoldInlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="A" * 70, callback_data="unchanged")],
+        ])
+
+        button = keyboard.inline_keyboard[0][0]
+        self.assertEqual(len(button.text), 64)
+        self.assertEqual(button.text, "𝐀" * 63 + "…")
+        self.assertEqual(button.callback_data, "unchanged")
+
+    def test_admin_keyboard_labels_use_global_formatter(self):
+        keyboard = admin_panel_keyboard()
+
+        first_button = keyboard.inline_keyboard[0][0]
+        self.assertEqual(first_button.text, "➕ 𝐀𝐝𝐝 𝐏𝐥𝐚𝐧")
+        self.assertEqual(first_button.callback_data, "admin_add")
+
     def test_dynamic_plan_labels_and_footer_buttons_use_unicode_bold(self):
         keyboard = plans_list_keyboard([
             {
