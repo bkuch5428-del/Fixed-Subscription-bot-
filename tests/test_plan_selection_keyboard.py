@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 from aiogram.types import InlineKeyboardButton
 
@@ -51,14 +52,15 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
         self.assertEqual(first_button.callback_data, "admin_add")
 
     def test_dynamic_plan_labels_and_footer_buttons_use_unicode_bold(self):
-        keyboard = plans_list_keyboard([
-            {
-                "id": 42,
-                "name": "New Plan ⭐",
-                "price": "99",
-                "validity": "30 days",
-            },
-        ])
+        with patch("keyboards.menu.SUPPORT_GROUP_URL", "https://support.example"):
+            keyboard = plans_list_keyboard([
+                {
+                    "id": 42,
+                    "name": "New Plan ⭐",
+                    "price": "99",
+                    "validity": "30 days",
+                },
+            ])
 
         plan_button, support_button, discount_button = [
             button for row in keyboard.inline_keyboard for button in row
@@ -66,9 +68,20 @@ class PlanSelectionKeyboardTests(unittest.TestCase):
         self.assertEqual(plan_button.text, "𝗡𝗲𝘄 𝗣𝗹𝗮𝗻 ⭐ — ₹𝟵𝟵 / 𝟯𝟬 𝗱𝗮𝘆𝘀")
         self.assertEqual(plan_button.callback_data, "plan:42")
         self.assertEqual(support_button.text, "📞 𝗦𝘂𝗽𝗽𝗼𝗿𝘁")
-        self.assertEqual(support_button.url, "http://t.me/Sblous")
+        self.assertEqual(support_button.url, "https://support.example")
         self.assertEqual(discount_button.text, "🏷️ 𝗚𝗲𝘁 𝗗𝗶𝘀𝗰𝗼𝘂𝗻𝘁")
         self.assertEqual(discount_button.callback_data, "open_refer")
+
+    def test_dynamic_plan_keyboard_omits_support_button_without_url(self):
+        with patch("keyboards.menu.SUPPORT_GROUP_URL", ""):
+            keyboard = plans_list_keyboard([])
+
+        self.assertEqual(len(keyboard.inline_keyboard), 1)
+        self.assertEqual(len(keyboard.inline_keyboard[0]), 1)
+        self.assertEqual(
+            keyboard.inline_keyboard[0][0].callback_data,
+            "open_refer",
+        )
 
     def test_admin_plan_selection_labels_preserve_plan_data_without_package_emoji(self):
         keyboard = admin_plan_list_keyboard(
