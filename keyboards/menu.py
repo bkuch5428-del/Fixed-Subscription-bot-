@@ -1,4 +1,5 @@
 from aiogram.types import InlineKeyboardButton
+from config import SUPPORT_GROUP_URL
 from keyboards.formatting import UnicodeBoldInlineKeyboardMarkup as InlineKeyboardMarkup
 
 
@@ -330,9 +331,6 @@ def admin_confirm_save_keyboard() -> InlineKeyboardMarkup:
 
 # ── User-facing plan list (dynamic) ───────────────────────────────────────────
 
-_SUPPORT_URL = "http://t.me/Sblous"
-
-
 def plans_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
     """Show all plans as selectable buttons, with Support & Get Discount once at the bottom."""
     rows = [
@@ -342,10 +340,11 @@ def plans_list_keyboard(plans: list[dict]) -> InlineKeyboardMarkup:
         )]
         for p in plans
     ]
-    rows.append([
-        InlineKeyboardButton(text="📞 Support",      url=_SUPPORT_URL),
-        InlineKeyboardButton(text="🏷️ Get Discount", callback_data="open_refer"),
-    ])
+    footer = []
+    if SUPPORT_GROUP_URL:
+        footer.append(InlineKeyboardButton(text="📞 Support", url=SUPPORT_GROUP_URL))
+    footer.append(InlineKeyboardButton(text="🏷️ Get Discount", callback_data="open_refer"))
+    rows.append(footer)
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 

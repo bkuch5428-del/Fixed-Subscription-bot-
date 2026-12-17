@@ -37,7 +37,7 @@ Flask health-check runs on port 8080 (or `$PORT`).
 | `PAYMENT_REVIEW_CHANNEL_ID` | ✅ | Channel where payment proofs are sent for review |
 | `LOG_CHANNEL_ID` | — | Channel for activity logging |
 | `QR_IMAGE_URL` | — | UPI QR code image URL shown at checkout |
-| `SUPPORT_GROUP_URL` | — | Telegram support group link |
+| `SUPPORT_GROUP_URL` | — | Optional Telegram support group link; Support buttons are omitted when unset |
 
 ## Admin Panel (`/admin`)
 

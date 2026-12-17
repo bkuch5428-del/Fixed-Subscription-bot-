@@ -11,7 +11,11 @@ if not BOT_TOKEN:
 
 SOURCE_CHANNEL_ID: str = os.getenv("SOURCE_CHANNEL_ID", "-1004483132545")
 
-SUPPORT_GROUP_URL: str = os.getenv("SUPPORT_GROUP_URL", "https://t.me/+a0bn6M0FzXUxNmY9")
+SUPPORT_GROUP_URL: str = os.getenv("SUPPORT_GROUP_URL", "").strip()
+if not SUPPORT_GROUP_URL:
+    logging.getLogger(__name__).warning(
+        "SUPPORT_GROUP_URL is not configured; Support buttons will be omitted"
+    )
 
 # Channel where new-user and activity events are logged.
 LOG_CHANNEL_ID: int = int(os.getenv("LOG_CHANNEL_ID", "-1003923230922"))
